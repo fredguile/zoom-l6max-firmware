@@ -76,18 +76,20 @@ be ported.
 
 ## Versioning
 
-The version field is four characters, at 0x1a31fc and 0x1a81fc. The Firmware
-page shows the MAIN version as the characters at positions 1, 2 and 3 with a
-dot between the first two, so "0110" shows as "1.10" and "011a" as "1.1a". A
-five-character version such as "1.10a" needs a hook at the formatting call,
-0x8000aade.
+The package's version field stays at the stock value, so Zoom's Editor and the
+bootloader see stock. The Firmware page shows the stock version with the letter
+c appended, for example "1.10c".
 
-The Editor checks the firmware version. On the L6, Editor 2.0.0 refused to
-connect to Zoom's v1.20, so a version it does not know may lock it out. The
-choice waits on what the L6max Editor does with the 1.11 test image.
+The hook is one instruction site, and it exists only on the L6max. The
+Firmware page's draw function, 0x80039448, copies the installed system
+version into an eight-byte text buffer at 0x80039486. The patch replaces that
+four-byte call with a branch to a routine in the added code. The routine makes
+the same call, so the buffer holds the stock version. It then writes "c" and a
+terminator after it and resumes at 0x8003948a.
 
-- **Letter in the field.** "011a" shows as "1.1a".
-- **New range.** "0200" shows as "2.00", and the README maps each custom
-  version to the stock version it was built from.
-- **Stock field, own display.** The package stays at "0110", and a hook writes
-  "1.10a" into the Firmware page's row.
+Only that line of the page changes. The version string the rest of the
+firmware uses, at 0x8020aa86, stays stock, and so do the update screen and the
+"Version: %s" message. The letter is a constant in the routine, and the label
+follows whichever stock version the build was made from. The page has to have
+room for the fifth character. That is checked on the mixer with the first
+image that carries the hook.

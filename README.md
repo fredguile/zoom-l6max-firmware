@@ -64,6 +64,12 @@ To put the stock firmware back, copy Zoom's `L6max.bin` to the card as
 `L6max.BIN` and update again. If the mixer does not start, power it on while
 pressing PLAY/STOP. Zoom's guide says that starts the update.
 
+## Versioning
+
+The package keeps Zoom's version, so Zoom's Editor and the bootloader see
+stock. The mixer's Firmware page shows the stock version with the letter c
+appended, for example "1.10c".
+
 ## Licence
 
 MIT for this repository's code and documentation, see `LICENSE`. Zoom's
