@@ -89,8 +89,8 @@ two more records at the end of the table would place.
   copies it into a 32-byte field of a struct at 0x804eacb0.
 
 The first test image changed the second copy, and a computer still showed the
-old name. `tools/firmware/build_roundtrip.py` now changes the last letter of
-the first copy, at 0xccc6f.
+old name. `tools/firmware/build_roundtrip.py` now changes the letter m of the
+first copy, at 0xccc6d, so the name becomes "ZOOM L6Max".
 
 The other USB strings are in the same cluster. "ZOOM CORPORATION" is at
 0x800cc9fb, "ZOOM L6max MIDI Interface" at 0x800cca0c, "L6max MIDI I/O Port"

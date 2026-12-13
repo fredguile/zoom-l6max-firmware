@@ -18,7 +18,7 @@ import l6max_image as image
 
 OUT = image.ROOT / 'release/roundtrip'
 NAME = 0xccc66     # file offset of "ZOOM L6max", the copy the USB descriptor tables use
-CHANGE = (0xccc6f, ord('x'), ord('X'))   # offset, stock byte, new byte
+CHANGE = (0xccc6d, ord('m'), ord('M'))   # offset, stock byte, new byte
 
 
 def build():
@@ -46,7 +46,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / 'L6max.BIN').write_bytes(data)
     manifest = dict(
-        what='stock L6max v1.10 with the last letter of the USB product name in upper case',
+        what='stock L6max v1.10 with the letter m of the USB product name in upper case',
         stock_sha256=hashlib.sha256(stock).hexdigest(),
         image_sha256=hashlib.sha256(data).hexdigest(),
         bytes=len(data),

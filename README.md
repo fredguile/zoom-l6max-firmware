@@ -45,15 +45,15 @@ python tools/firmware/build_roundtrip.py
 ```
 
 This writes `release/roundtrip/L6max.BIN`. It is the stock package with the
-last letter of the USB product name in upper case, and its checksum. Two
-bytes differ from stock, at offsets 0xccc6f and 0x1ff. The version stays at
-Zoom's 1.10.
+letter m of the USB product name in upper case, and its checksum. Two bytes
+differ from stock, at offsets 0xccc6d and 0x1ff. The version stays at Zoom's
+1.10.
 
 To try it, copy the file to the top folder of a card that was formatted in the
 L6max, then follow Zoom's update guide. In short, power on with the card in,
 choose "Execute" on the confirmation screen, power off, and power on again.
 The USB product name the computer reads from the mixer then becomes
-"ZOOM L6MAX".
+"ZOOM L6Max".
 
 A name that Windows shows in Device Manager can come from its driver or from
 a cached description, so it may stay "ZOOM L6max" even when the mixer sends
