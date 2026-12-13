@@ -100,8 +100,7 @@ at 0x800cca26 and "L6max Mixer Control Port" at 0x800cca3a.
 
 "0110" is in two trailers, at 0x1a31fc (MAIN's trailer) and 0x1a81fc (the
 package's last trailer). The panel image has its own version, "0100" at
-0x1a71fc. The test image changes the last character of the two "0110"
-trailers.
+0x1a71fc.
 
 The field is four characters. The firmware reads three installed versions from
 flash, at 0x4fffc, 0x1f6ffc and 0x1f7ffc. The function at 0x8005dfe0 formats
