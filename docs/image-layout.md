@@ -103,6 +103,13 @@ package's last trailer). The panel image has its own version, "0100" at
 0x1a71fc. The test image changes the last character of the two "0110"
 trailers.
 
+The field is four characters. The Firmware page formats the MAIN version at
+0x8000aade with "%c%c%c%c" and the characters at positions 1, 2 and 3, with a
+dot between the first two of them. "0110" then shows as "1.10", and "011a" as
+"1.1a". A second row at 0x8000ac1a shows both digits of the major when the
+first character is not '0'. The row is copied as six bytes, which is room for
+five characters and the terminator.
+
 ## What the two firmwares share
 
 About 1,000 of the L6's 1,300 strings are in the L6max image, including the
