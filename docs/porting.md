@@ -74,6 +74,35 @@ AUX jack. The L6max audio code has one loop with the same first and third
 instructions, so its limiters have to be read before the linked limiters can
 be ported.
 
+## Bring-up functions
+
+The flash backup needs the stock flash read and the stock file calls. The
+address map places the file calls (`tools/firmware/l6_bringup_sites.json`):
+
+| L6 v1.20 | L6max | Function |
+|---|---|---|
+| 0x800616a9 | 0x800771a0 | open a file |
+| 0x8005d8b9 | 0x800733e0 | close a handle |
+| 0x80061ce1 | 0x800777c8 | read from a handle |
+| 0x80063971 | 0x800795c8 | write to a handle |
+| 0x80063639 | 0x800792a0 | delete a file |
+
+The L6max's own update code shows how they are called. Paths are UTF-16 and
+start with `A:\`, for example `A:\L6max.BIN` at 0x800c416c. Reading uses mode
+0 and size 0x100. Writing a new file uses mode 0x102 and size 0x180, as the
+code that writes `A:\ZOOM_L6max.sys` does.
+
+The flash read is at 0x80021a30, which the version display calls for the
+three installed versions. It takes an offset, a destination and a length, and
+refuses a read that would pass 0x200000. The flash is 2 MB. The bootloader
+occupies 0x0 to 0x50000, the system 0x50000 to 0x1f8000, and the last 32 KB
+holds settings.
+
+The stock compressor packs the audio code from 0x10428 bytes to 0xa673, and
+the packed bytes expand back to the same code. That leaves 0x5db5 bytes in
+the audio source span for packed added code, which is the room the release
+layout needs.
+
 ## Versioning
 
 The package's version field stays at the stock value, so Zoom's Editor and the

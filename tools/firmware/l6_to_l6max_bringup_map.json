@@ -1,0 +1,140 @@
+{
+ "note": "L6 v1.20 address -> L6max v1.10 address, written by tools/firmware/map_l6_to_l6max.py. A lined-up site is a strong lead; a data address is a candidate to check by hand. Every address is an instruction address; add 1 for a Thumb function pointer.",
+ "l6_sha256": "0517813eca54f29f6bb70d2010d9b34642c16613bea3e7c8c9e6d73bf1c5ba60",
+ "l6max_sha256": "4e20f92c9c5131ed082c0feec2b2d7d0445fb576296f11f6dace56a4fc0c9b47",
+ "code": {
+  "l6_instructions": 268694,
+  "l6max_instructions": 384443,
+  "lined_up": 125644,
+  "share": 0.468,
+  "runs": 1819,
+  "longest_runs": [
+   {
+    "l6": [
+     "0x8007b7b6",
+     "0x8008b940"
+    ],
+    "l6max": [
+     "0x80094962",
+     "0x800a4aec"
+    ],
+    "instructions": 32211
+   },
+   {
+    "l6": [
+     "0x8009037c",
+     "0x8009c2ca"
+    ],
+    "l6max": [
+     "0x800a9ee8",
+     "0x800b5e36"
+    ],
+    "instructions": 24139
+   },
+   {
+    "l6": [
+     "0x8009c4fc",
+     "0x800a1c34"
+    ],
+    "l6max": [
+     "0x800b608c",
+     "0x800bb7c4"
+    ],
+    "instructions": 11140
+   },
+   {
+    "l6": [
+     "0x8008df16",
+     "0x8008f8f8"
+    ],
+    "l6max": [
+     "0x800a72b6",
+     "0x800a8c98"
+    ],
+    "instructions": 3303
+   },
+   {
+    "l6": [
+     "0x8008bf46",
+     "0x8008d438"
+    ],
+    "l6max": [
+     "0x800a5136",
+     "0x800a6628"
+    ],
+    "instructions": 2643
+   }
+  ]
+ },
+ "audio": {
+  "l6_bytes": 55012,
+  "l6max_bytes": 66600,
+  "anchors": 5905,
+  "chained": 5896,
+  "lined_up_bytes": 8850,
+  "share": 0.161
+ },
+ "sites": [
+  {
+   "name": "FLASH_READ",
+   "kind": "call",
+   "l6": "0x8001b299",
+   "use": "the stock serial-flash read: offset, destination, length; it waits for the chip to be idle first",
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "OPEN",
+   "kind": "call",
+   "l6": "0x800616a9",
+   "use": "open a file: handle, UTF-16 path, mode (0 read, 0x501 create and write), size",
+   "l6max": "0x800771a0",
+   "how": "lined up",
+   "same_bytes": true
+  },
+  {
+   "name": "CLOSE",
+   "kind": "call",
+   "l6": "0x8005d8b9",
+   "use": "close a file handle",
+   "l6max": "0x800733e0",
+   "how": "lined up",
+   "same_bytes": true
+  },
+  {
+   "name": "READ",
+   "kind": "call",
+   "l6": "0x80061ce1",
+   "use": "read from a file handle: handle, buffer, length, bytes read",
+   "l6max": "0x800777c8",
+   "how": "lined up",
+   "same_bytes": true
+  },
+  {
+   "name": "WRITE",
+   "kind": "call",
+   "l6": "0x80063971",
+   "use": "write to a file handle: handle, buffer, length, bytes written",
+   "l6max": "0x800795c8",
+   "how": "lined up",
+   "same_bytes": true
+  },
+  {
+   "name": "RENAME",
+   "kind": "call",
+   "l6": "0x800620d9",
+   "use": "rename a file: old UTF-16 path, new UTF-16 path",
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "UNLINK",
+   "kind": "call",
+   "l6": "0x80063639",
+   "use": "delete a file: UTF-16 path",
+   "l6max": "0x800792a0",
+   "how": "lined up",
+   "same_bytes": true
+  }
+ ]
+}

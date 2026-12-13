@@ -8,6 +8,8 @@ l6_stereo_aux_sites.json lands in the L6max image. It reads both stock files
 and writes tools/firmware/l6_to_l6max_map.json, which holds addresses only.
 
   python tools/firmware/map_l6_to_l6max.py --l6 Reference/L6_v1.20_E/L6.BIN
+  python tools/firmware/map_l6_to_l6max.py --sites tools/firmware/l6_bringup_sites.json \
+      --out tools/firmware/l6_to_l6max_bringup_map.json
 
 What the answers mean:
 
@@ -188,6 +190,8 @@ def detector_hits(new_audio, original):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--l6', default=str(l6max.ROOT / 'Reference/L6_v1.20_E/L6.BIN'), help="Zoom's L6 v1.20 L6.BIN")
+    parser.add_argument('--sites', default=str(SITES), help='a JSON list of L6 v1.20 addresses to place')
+    parser.add_argument('--out', default=str(OUT), help='where to write the map')
     args = parser.parse_args()
 
     l6_data = Path(args.l6).read_bytes()
@@ -205,7 +209,7 @@ def main():
     old_audio, new_audio = audio_of(l6_data, L6), audio_of(l6max_data, L6MAX)
     amap, anchors, audio_chain = audio_map(old_audio, new_audio)
 
-    sites = json.loads(SITES.read_text())['sites']
+    sites = json.loads(Path(args.sites).read_text())['sites']
     results, lines = [], []
     for site in sites:
         address = int(site['address'], 16)
@@ -267,13 +271,14 @@ def main():
         audio=dict(l6_bytes=len(old_audio), l6max_bytes=len(new_audio), anchors=anchors, chained=audio_chain,
                    lined_up_bytes=len(amap), share=round(len(amap) / len(old_audio), 3)),
         sites=results)
-    OUT.write_text(json.dumps(report, indent=1) + '\n')
+    out = Path(args.out)
+    out.write_text(json.dumps(report, indent=1) + '\n')
 
     print(f'lined up {len(mapping)} of {len(old.ins)} L6 instructions ({100 * len(mapping) / len(old.ins):.1f}%) in {len(runs)} runs')
     print(f'lined up {len(amap)} of {len(old_audio)} L6 audio bytes ({100 * len(amap) / len(old_audio):.1f}%)')
     for line in lines:
         print(line)
-    print(f'wrote {OUT.relative_to(l6max.ROOT)}')
+    print(f'wrote {out}')
 
 
 if __name__ == '__main__':

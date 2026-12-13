@@ -1,0 +1,12 @@
+{
+ "note": "L6 v1.20 addresses of the stock functions a diagnostic image needs: reading the serial flash and writing a file to the card. Taken from thade/zoom-l6-firmware 0.4.0 (src/capture/master/master_query.c and master_ref.c). kind call: a stock function the added code calls. kind data: a stock variable it reads.",
+ "sites": [
+  {"name": "FLASH_READ", "kind": "call", "address": "0x8001b299", "use": "the stock serial-flash read: offset, destination, length; it waits for the chip to be idle first"},
+  {"name": "OPEN", "kind": "call", "address": "0x800616a9", "use": "open a file: handle, UTF-16 path, mode (0 read, 0x501 create and write), size"},
+  {"name": "CLOSE", "kind": "call", "address": "0x8005d8b9", "use": "close a file handle"},
+  {"name": "READ", "kind": "call", "address": "0x80061ce1", "use": "read from a file handle: handle, buffer, length, bytes read"},
+  {"name": "WRITE", "kind": "call", "address": "0x80063971", "use": "write to a file handle: handle, buffer, length, bytes written"},
+  {"name": "RENAME", "kind": "call", "address": "0x800620d9", "use": "rename a file: old UTF-16 path, new UTF-16 path"},
+  {"name": "UNLINK", "kind": "call", "address": "0x80063639", "use": "delete a file: UTF-16 path"}
+ ]
+}
