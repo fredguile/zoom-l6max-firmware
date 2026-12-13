@@ -5,7 +5,7 @@ which makes custom firmware for the Zoom LiveTrak L6. This fork carries three
 of its features: a stereo AUX send with a mono/stereo switch, linked AUX
 limiters, and a browser patcher.
 
-Three test images exist, and two of them have been installed on a mixer. The
+Three test images exist, and all three have been installed on a mixer. The
 first changed one letter of the USB product name, and the second made the
 Firmware page show the version as "1.10c". The third writes the mixer's flash
 to the card. The stock firmware went back with PLAY/STOP held at power-on.
@@ -13,8 +13,10 @@ to the card. The stock firmware went back with PLAY/STOP held at power-on.
 ## What is here
 
 - `docs/image-layout.md` says what is in the L6max package and where.
+- `docs/flash-dump.md` says what a mixer's flash holds.
 - `docs/porting.md` says what is carried over from the L6, in which order, and
   what the first address map places.
+- `TODO.md` lists what is left to do.
 - `docs/research/` holds the L6 project's research notes. They describe the
   stock code, which is the same codebase on both mixers.
 - `tools/firmware/inspect_l6max.py` prints the package layout.
@@ -116,7 +118,8 @@ flash. A second call does nothing. It also runs the cases where the file is
 already on the card, where it cannot be made, and where a read or a write
 fails.
 
-This image has not been installed on a mixer yet.
+This image ran on the mixer on 13 December 2026. It wrote the dump that
+`docs/flash-dump.md` describes.
 
 ## Versioning
 

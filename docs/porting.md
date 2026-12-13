@@ -35,23 +35,24 @@ Their addresses are L6 addresses.
 
 ## Order of work
 
-1. **Round trip.** `tools/firmware/build_roundtrip.py` makes an image that
-   differs from stock in two bytes. Install it, look at the USB name, then put
-   the stock file back. Nothing else starts until stock restores.
-2. **Flash backup and recovery.** The backup image writes the mixer's flash to
-   the card when the Firmware page opens. With the dump, read the bootloader
-   and check what the update writes and what it leaves alone. Holding
-   PLAY/STOP at power-on has been tried on the L6max, and from a healthy
-   system the mixer flashed the file that was on the card. A deliberately
-   broken image is not part of the plan. It is the one step that cannot be
-   undone if the L6max bootloader differs from the L6's.
+1. **Round trip.** Done. `tools/firmware/build_roundtrip.py` makes an image
+   that differs from stock in two bytes. The mixer ran it and sent the changed
+   USB name, and the stock file restored with PLAY/STOP held at power-on.
+2. **Flash backup and recovery.** The backup image wrote the mixer's flash to
+   the card on 13 December 2026. `docs/flash-dump.md` says what the dump
+   holds. The next step is to read the bootloader in the dump and check what
+   the update writes and what it leaves alone. Holding PLAY/STOP at power-on
+   has been tried on the L6max, and from a healthy system the mixer flashed
+   the file that was on the card. A deliberately broken image is not part of
+   the plan. It is the one step that cannot be undone if the L6max bootloader
+   differs from the L6's.
 3. **Addresses.** `tools/firmware/map_l6_to_l6max.py` gives the first pass.
    The sites it does not place are found by reading the L6max code.
 4. **Build.** One script assembles the image: the patched sites in MAIN, the
    two call sites in the audio code, the added code in the freed source span,
    two more loader records, and the checksum. Everything else stays stock.
-5. **Features.** The switch is AUX 1 and AUX 2 pressed together. Whether the
-   AUX lights blink for as long as stereo is on is still open.
+5. **Features.** The switch is AUX 1 and AUX 2 pressed together. In stereo,
+   both AUX lights stay lit and do not blink.
 6. **Checks.** The emulator runs the L6max image with the added code. The
    browser patcher gets a recipe for `L6max.BIN`.
 
@@ -113,8 +114,7 @@ is `src/l6max/label_hook.S` and `src/l6max/backup.c`. When the Firmware page
 is drawn, the hook makes the page's own formatting call, appends the letter c,
 and then runs the backup once. The backup writes the whole flash, 0x200000
 bytes, to `A:\FLASH.BIN` in 512 pieces of 4096 bytes. Each piece is sixteen
-flash reads of 256 bytes. A file that is already on the card is left alone, so
-a dump is never overwritten.
+flash reads of 256 bytes.
 
 The added code is 360 bytes, which is more than the 104 empty bytes after the
 loader's table. It goes in the span the audio code's loader record reads from,
@@ -146,8 +146,8 @@ bytes of its 8,192-byte stack in total, measured on the mixer.
 
 The emulator check links the added code again, so it compares the image with
 the code and not with the build's record of it. The stock file calls and the
-flash read are replaced by stubs. The image has not been installed on a mixer
-yet.
+flash read are replaced by stubs. The image ran on the mixer on 13 December
+2026 and wrote the dump that `docs/flash-dump.md` describes.
 
 ## Versioning
 
@@ -165,6 +165,6 @@ terminator after it and resumes at 0x8003948a.
 Only that line of the page changes. The version string the rest of the
 firmware uses, at 0x8020aa86, stays stock, and so do the update screen and the
 "Version: %s" message. The letter is a constant in the routine, and the label
-follows whichever stock version the build was made from. The page has to have
-room for the fifth character. That is checked on the mixer with the first
-image that carries the hook.
+follows whichever stock version the build was made from. The page has room
+for the fifth character. The mixer showed 1.10c with the first image that
+carried the hook.

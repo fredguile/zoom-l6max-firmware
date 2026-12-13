@@ -103,12 +103,13 @@ package's last trailer). The panel image has its own version, "0100" at
 0x1a71fc.
 
 The field is four characters. The firmware reads three installed versions from
-flash, at 0x4fffc, 0x1f6ffc and 0x1f7ffc. The function at 0x8005dfe0 formats
-them into three six-byte strings at 0x8020aa80 (boot), 0x8020aa86 (system)
-and 0x8020aa8c (panel). When the first character is '0', the string is the
-other three with a dot after the first, so "0110" shows as "1.10". When it is
-not, the string is all four with a dot in the middle. The characters are
-copied as they are, so a letter shows as a letter.
+flash. The boot version is at 0x4fffc, the system version at 0x1f7ffc and the
+panel version at 0x1f6ffc. The function at 0x8005dfe0 formats them into three
+six-byte strings at 0x8020aa80 (boot), 0x8020aa86 (system) and 0x8020aa8c
+(panel). When the first character is '0', the string is the other three with a
+dot after the first, so "0110" shows as "1.10". When it is not, the string is
+all four with a dot in the middle. The characters are copied as they are, so a
+letter shows as a letter. `docs/flash-dump.md` has the values a mixer holds.
 
 The system version string is used in three places. The Firmware page's draw
 function, 0x80039448, copies it into an eight-byte buffer at 0x80039486. A
