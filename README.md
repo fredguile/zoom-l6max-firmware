@@ -5,9 +5,10 @@ which makes custom firmware for the Zoom LiveTrak L6. This fork carries three
 of its features: a stereo AUX send with a mono/stereo switch, linked AUX
 limiters, and a browser patcher.
 
-Nothing has been installed on a mixer yet. What exists so far is the image
-layout of Zoom's L6max v1.10 package, a first address map from the L6, and a
-first test image.
+Three test images exist, and two of them have been installed on a mixer. The
+first changed one letter of the USB product name, and the second made the
+Firmware page show the version as "1.10c". The third writes the mixer's flash
+to the card. The stock firmware went back with PLAY/STOP held at power-on.
 
 ## What is here
 
@@ -23,6 +24,9 @@ first test image.
 - `tools/firmware/build_label.py` makes the first image with added code, from
   `src/l6max/label.S`.
 - `tests/emulation/verify_label.py` checks that image in an emulator.
+- `tools/firmware/build_backup.py` makes the image that writes the mixer's
+  flash to the card, from `src/l6max/label_hook.S` and `src/l6max/backup.c`.
+- `tests/emulation/verify_backup.py` checks that image in an emulator.
 - `patcher/` is still the L6 page and its recipes.
 
 ## Setup
@@ -64,8 +68,9 @@ the new one. USBView shows what the mixer sends. Attaching the mixer to WSL2
 with usbipd and running `lsusb -v` shows it too.
 
 To put the stock firmware back, copy Zoom's `L6max.bin` to the card as
-`L6max.BIN` and update again. If the mixer does not start, power it on while
-pressing PLAY/STOP. Zoom's guide says that starts the update.
+`L6max.BIN` and update again. Powering on while pressing PLAY/STOP starts the
+update. That has been tried on the L6max, and the mixer flashed the file that
+was on the card.
 
 ## Version label image
 
@@ -84,6 +89,34 @@ On the mixer, **System**, then **Firmware** shows the system version as
 `tests/emulation/verify_label.py` runs the loader's records and the page call
 in an emulator. It checks that the routine is placed at 0x800f5000, that the
 audio code is unchanged, and that the page's text buffer holds "1.10c".
+
+## Flash backup image
+
+```sh
+python tools/firmware/build_backup.py
+```
+
+This writes `release/backup/L6max.BIN`. It is the label image with more added
+code. When **System**, then **Firmware** is opened, the mixer shows "1.10c"
+and writes its whole 2 MB flash to `A:\FLASH.BIN` on the card, once. The
+mixer does not answer the panel until the file is written, which takes several
+seconds. If the file is already on the card it is left alone.
+
+The added code is larger than the empty slots after the loader's table, so it
+lives in the span the audio code's loader record reads from. The audio code is
+stored packed, 0x10428 bytes in 0xa673, and its record now uses the stock
+decoder. Two more loader records expand the added code to 0x800ff0bc and zero
+its globals at 0x800ff8c0. 42,343 bytes differ from stock.
+
+`tests/emulation/verify_backup.py` runs the loader's records and the page call
+in an emulator, with the stock file calls and the flash read replaced by
+stubs. It checks that the audio code is the stock one, and that the call reads
+the flash in 256-byte pieces and writes 512 pieces of 4096 bytes that are the
+flash. A second call does nothing. It also runs the cases where the file is
+already on the card, where it cannot be made, and where a read or a write
+fails.
+
+This image has not been installed on a mixer yet.
 
 ## Versioning
 

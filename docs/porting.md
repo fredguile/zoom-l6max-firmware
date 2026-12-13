@@ -38,11 +38,13 @@ Their addresses are L6 addresses.
 1. **Round trip.** `tools/firmware/build_roundtrip.py` makes an image that
    differs from stock in two bytes. Install it, look at the USB name, then put
    the stock file back. Nothing else starts until stock restores.
-2. **Flash backup and recovery.** Port the status query, dump the mixer's
-   flash, and read the bootloader in the dump. Then install a deliberately
-   broken image and recover it by holding PLAY/STOP at power-on. Zoom's
-   update guide says that path starts the update. It has not been tried on an
-   L6max.
+2. **Flash backup and recovery.** The backup image writes the mixer's flash to
+   the card when the Firmware page opens. With the dump, read the bootloader
+   and check what the update writes and what it leaves alone. Holding
+   PLAY/STOP at power-on has been tried on the L6max, and from a healthy
+   system the mixer flashed the file that was on the card. A deliberately
+   broken image is not part of the plan. It is the one step that cannot be
+   undone if the L6max bootloader differs from the L6's.
 3. **Addresses.** `tools/firmware/map_l6_to_l6max.py` gives the first pass.
    The sites it does not place are found by reading the L6max code.
 4. **Build.** One script assembles the image: the patched sites in MAIN, the
@@ -102,6 +104,50 @@ The stock compressor packs the audio code from 0x10428 bytes to 0xa673, and
 the packed bytes expand back to the same code. That leaves 0x5db5 bytes in
 the audio source span for packed added code, which is the room the release
 layout needs.
+
+## Flash backup image
+
+`tools/firmware/build_backup.py` makes the image, and
+`tests/emulation/verify_backup.py` checks it in an emulator. The added code
+is `src/l6max/label_hook.S` and `src/l6max/backup.c`. When the Firmware page
+is drawn, the hook makes the page's own formatting call, appends the letter c,
+and then runs the backup once. The backup writes the whole flash, 0x200000
+bytes, to `A:\FLASH.BIN` in 512 pieces of 4096 bytes. Each piece is sixteen
+flash reads of 256 bytes. A file that is already on the card is left alone, so
+a dump is never overwritten.
+
+The added code is 360 bytes, which is more than the 104 empty bytes after the
+loader's table. It goes in the span the audio code's loader record reads from,
+which is free once that record has run.
+
+| What | Address | Bytes |
+|---|---|---|
+| Packed audio code | 0x800f4a48 | 0xa673 |
+| Added code | 0x800ff0bc | 0x168 |
+| Globals | 0x800ff8c0 | 0x1020 |
+| Packed added code | 0x801008e0 | 0x157 |
+
+The audio code's record now uses the stock decoder, so the audio code is the
+stock one after start-up. Two more records in the empty slots after the table
+expand the added code to its place and zero its globals. The table's end
+pointer moves from 0x800e8c98 to 0x800e8cb8.
+
+The file calls follow the L6max's own code. Opening for reading uses mode 0
+and size 0x100, and creating uses mode 0x102 and size 0x180. Both return zero
+on success. The buffer's cache lines are cleaned and invalidated by writing
+their addresses to 0xE000EF70 before each flash read and before each write, as
+the L6's query does.
+
+The Main task has a 32,768-byte stack. Its creation call at 0x8007eeea passes
+0x2000 words for the task named "Main". A count of the direct calls below the
+file open puts its deepest path at about 2.1 KB, and that count does not
+follow indirect calls. The L6's worker task, which writes files, used 3,188
+bytes of its 8,192-byte stack in total, measured on the mixer.
+
+The emulator check links the added code again, so it compares the image with
+the code and not with the build's record of it. The stock file calls and the
+flash read are replaced by stubs. The image has not been installed on a mixer
+yet.
 
 ## Versioning
 
