@@ -1,0 +1,409 @@
+{
+ "note": "L6 v1.20 address -> L6max v1.10 address, written by tools/firmware/map_l6_to_l6max.py. A lined-up site is a strong lead; a data address is a candidate to check by hand. Every address is an instruction address; add 1 for a Thumb function pointer.",
+ "l6_sha256": "0517813eca54f29f6bb70d2010d9b34642c16613bea3e7c8c9e6d73bf1c5ba60",
+ "l6max_sha256": "4e20f92c9c5131ed082c0feec2b2d7d0445fb576296f11f6dace56a4fc0c9b47",
+ "code": {
+  "l6_instructions": 268694,
+  "l6max_instructions": 384443,
+  "lined_up": 125644,
+  "share": 0.468,
+  "runs": 1819,
+  "longest_runs": [
+   {
+    "l6": [
+     "0x8007b7b6",
+     "0x8008b940"
+    ],
+    "l6max": [
+     "0x80094962",
+     "0x800a4aec"
+    ],
+    "instructions": 32211
+   },
+   {
+    "l6": [
+     "0x8009037c",
+     "0x8009c2ca"
+    ],
+    "l6max": [
+     "0x800a9ee8",
+     "0x800b5e36"
+    ],
+    "instructions": 24139
+   },
+   {
+    "l6": [
+     "0x8009c4fc",
+     "0x800a1c34"
+    ],
+    "l6max": [
+     "0x800b608c",
+     "0x800bb7c4"
+    ],
+    "instructions": 11140
+   },
+   {
+    "l6": [
+     "0x8008df16",
+     "0x8008f8f8"
+    ],
+    "l6max": [
+     "0x800a72b6",
+     "0x800a8c98"
+    ],
+    "instructions": 3303
+   },
+   {
+    "l6": [
+     "0x8008bf46",
+     "0x8008d438"
+    ],
+    "l6max": [
+     "0x800a5136",
+     "0x800a6628"
+    ],
+    "instructions": 2643
+   }
+  ]
+ },
+ "audio": {
+  "l6_bytes": 55012,
+  "l6max_bytes": 66600,
+  "anchors": 5905,
+  "chained": 5896,
+  "lined_up_bytes": 8850,
+  "share": 0.161
+ },
+ "sites": [
+  {
+   "name": "sa_ramp",
+   "kind": "patch",
+   "l6": "0x80010748",
+   "use": "the stock gain-ramp request; in stereo an AUX 1 request becomes a pair",
+   "l6max": "0x80014000",
+   "how": "lined up",
+   "same_bytes": true
+  },
+  {
+   "name": "sa_mono_pan",
+   "kind": "patch",
+   "l6": "0x80002b50",
+   "use": "the mono pan veneer; in stereo it also refreshes the pair",
+   "l6max": "0x80004380",
+   "how": "lined up",
+   "same_bytes": false
+  },
+  {
+   "name": "sa_balance",
+   "kind": "patch",
+   "l6": "0x80002960",
+   "use": "the stereo balance veneer; in stereo it also refreshes the pair",
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "sa_reset1",
+   "kind": "patch",
+   "l6": "0x80002c08",
+   "use": "the Editor mixer reset veneer, mode 1",
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "sa_reset2",
+   "kind": "patch",
+   "l6": "0x80002c20",
+   "use": "the Editor mixer reset veneer, mode 2",
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "startup_init",
+   "kind": "patch",
+   "l6": "0x80069144",
+   "use": "the first initialisation result; the start-up hook notes it",
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "startup_idle",
+   "kind": "patch",
+   "l6": "0x80075ca8",
+   "use": "the idle task exists; the start-up hook allocates the state and creates the worker",
+   "l6max": "0x8008ecb8",
+   "how": "lined up",
+   "same_bytes": true
+  },
+  {
+   "name": "receive_1",
+   "kind": "patch",
+   "l6": "0x8002c608",
+   "use": "one of Main's five event receive calls; the switch is toggled here",
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "receive_2",
+   "kind": "patch",
+   "l6": "0x8002c74c",
+   "use": "one of Main's five event receive calls; the switch is toggled here",
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "receive_3",
+   "kind": "patch",
+   "l6": "0x8002c784",
+   "use": "one of Main's five event receive calls; the switch is toggled here",
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "receive_4",
+   "kind": "patch",
+   "l6": "0x8002c7b8",
+   "use": "one of Main's five event receive calls; the switch is toggled here",
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "receive_5",
+   "kind": "patch",
+   "l6": "0x8002c7f0",
+   "use": "one of Main's five event receive calls; the switch is toggled here",
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "limiter_aux1",
+   "kind": "audio",
+   "l6": "0x20227c72",
+   "use": "the AUX 1 output limiter's detector loop",
+   "detector_pattern_hits": [
+    "0x2022bfce"
+   ],
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "limiter_aux2",
+   "kind": "audio",
+   "l6": "0x20227ef6",
+   "use": "the AUX 2 output limiter's detector loop",
+   "detector_pattern_hits": [
+    "0x2022bfce"
+   ],
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "RECEIVE",
+   "kind": "call",
+   "l6": "0x80020a41",
+   "use": "Main's event receive",
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "POST",
+   "kind": "call",
+   "l6": "0x80021051",
+   "use": "post an event to Main",
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "SAVE",
+   "kind": "call",
+   "l6": "0x80006b49",
+   "use": "request a settings save",
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "UPDATE",
+   "kind": "call",
+   "l6": "0x8004a279",
+   "use": "the coefficient updater",
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "MONO_PAN",
+   "kind": "call",
+   "l6": "0x8000d9e1",
+   "use": "mono pan",
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "BALANCE",
+   "kind": "call",
+   "l6": "0x8000ceb1",
+   "use": "stereo balance",
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "RESET1",
+   "kind": "call",
+   "l6": "0x8000ddd9",
+   "use": "Editor mixer reset, mode 1",
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "RESET2",
+   "kind": "call",
+   "l6": "0x8000e059",
+   "use": "Editor mixer reset, mode 2",
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "RECOMPUTE",
+   "kind": "call",
+   "l6": "0x8000c989",
+   "use": "the stock bulk recompute (scenes, start-up)",
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "KEY",
+   "kind": "call",
+   "l6": "0x800085a9",
+   "use": "the live key state",
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "SELECT_LED",
+   "kind": "call",
+   "l6": "0x80007669",
+   "use": "a select LED, on or off",
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "LOCK",
+   "kind": "call",
+   "l6": "0x80078011",
+   "use": "RTOS lock",
+   "l6max": "0x80091048",
+   "how": "lined up",
+   "same_bytes": true
+  },
+  {
+   "name": "UNLOCK",
+   "kind": "call",
+   "l6": "0x80077a99",
+   "use": "RTOS unlock",
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "ALLOC",
+   "kind": "call",
+   "l6": "0x8006f539",
+   "use": "heap allocation for the state",
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "CREATE",
+   "kind": "call",
+   "l6": "0x80078321",
+   "use": "task create, for the worker",
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "DELAY",
+   "kind": "call",
+   "l6": "0x80075819",
+   "use": "task delay",
+   "l6max": null,
+   "how": "not lined up"
+  },
+  {
+   "name": "TICKS",
+   "kind": "data",
+   "l6": "0x800e6060",
+   "use": "the 1 ms tick",
+   "l6max": null,
+   "how": "no constant pair; find by reading the code that uses it"
+  },
+  {
+   "name": "REC_STATE",
+   "kind": "data",
+   "l6": "0x80465ebc",
+   "use": "the recorder's state byte",
+   "l6max": null,
+   "how": "no constant pair; find by reading the code that uses it"
+  },
+  {
+   "name": "RECORDER_BUSY",
+   "kind": "data",
+   "l6": "0x80465ec0",
+   "use": "the recorder's busy word",
+   "l6max": null,
+   "how": "no constant pair; find by reading the code that uses it"
+  },
+  {
+   "name": "CONFIG",
+   "kind": "data",
+   "l6": "0x8032ddc8",
+   "use": "the global settings; the AUX mode bytes are at +0x30d",
+   "l6max": "0x8045ff84",
+   "how": "candidate: loaded by lined-up code, 11 of 11 votes"
+  },
+  {
+   "name": "VIEW",
+   "kind": "data",
+   "l6": "0x803300d8",
+   "use": "the selected view",
+   "l6max": null,
+   "how": "no constant pair; find by reading the code that uses it"
+  },
+  {
+   "name": "LED_LOCK",
+   "kind": "data",
+   "l6": "0x80333840",
+   "use": "the LED lock word",
+   "l6max": null,
+   "how": "no constant pair; find by reading the code that uses it"
+  },
+  {
+   "name": "LED_BASE",
+   "kind": "data",
+   "l6": "0x8051639c",
+   "use": "the select LED table",
+   "l6max": null,
+   "how": "no constant pair; find by reading the code that uses it"
+  },
+  {
+   "name": "CURRENT_TCB",
+   "kind": "data",
+   "l6": "0x807cfd9c",
+   "use": "the current task control block",
+   "l6max": "0x808a3af0",
+   "how": "candidate: loaded by lined-up code, 13 of 13 votes"
+  },
+  {
+   "name": "AUX_GAINS",
+   "kind": "data",
+   "l6": "0x20010a48",
+   "use": "the AUX gain rows and their ramp state (RAM)",
+   "l6max": "0x2000e400",
+   "how": "candidate: loaded by lined-up code, 25 of 25 votes"
+  },
+  {
+   "name": "PAN_FACTORS",
+   "kind": "data",
+   "l6": "0x20016f68",
+   "use": "the channel pan factors (RAM)",
+   "l6max": "0x20016ad0",
+   "how": "candidate: loaded by lined-up code, 1 of 1 votes"
+  }
+ ]
+}
