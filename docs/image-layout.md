@@ -78,20 +78,30 @@ two more records at the end of the table would place.
 
 ## The USB product name
 
-"ZOOM L6max" is at 0xc1c8c, which is 0x800c1a8c once loaded. The function at
-0x800125e8 returns that address. Its one caller, at 0x80008cca, passes it to
-the function at 0x80013718 and then passes the empty string that 0x800125d8
-returns to 0x80013738. The L6's first experiments changed the same pair, a
-short product name and a full label. On the L6max the short name is empty, so
-the name a computer sees is expected to be "ZOOM L6max".
+"ZOOM L6max" is in the loaded image twice.
 
-A table at 0x800c19c0 holds the names of the other LiveTrak models, and the
-function at 0x8001268e matches a name against it. Those strings are separate
-from the product name.
+- At 0xccc66, which is 0x800cca66 once loaded. Five device tables in the
+  decoded data at 0x80200000 point to it, and three MIDI interface records use
+  it as the interface name. The short name "L6max" is a pointer five bytes
+  into the same string, at 0x800cca6b.
+- At 0xc1c8c, which is 0x800c1a8c. This is the model table's entry for this
+  mixer. The function at 0x800125e8 returns it, and the USB audio profile
+  copies it into a 32-byte field of a struct at 0x804eacb0.
 
-`tools/firmware/build_roundtrip.py` changes the last letter of the product
-name to upper case. If a computer still shows "ZOOM L6max" afterwards, the
-name comes from somewhere else.
+The first test image changed the second copy, and a computer still showed the
+old name. `tools/firmware/build_roundtrip.py` now changes the last letter of
+the first copy, at 0xccc6f.
+
+The other USB strings are in the same cluster. "ZOOM CORPORATION" is at
+0x800cc9fb, "ZOOM L6max MIDI Interface" at 0x800cca0c, "L6max MIDI I/O Port"
+at 0x800cca26 and "L6max Mixer Control Port" at 0x800cca3a.
+
+## The version string
+
+"0110" is in two trailers, at 0x1a31fc (MAIN's trailer) and 0x1a81fc (the
+package's last trailer). The panel image has its own version, "0100" at
+0x1a71fc. The test image changes the last character of the two "0110"
+trailers.
 
 ## What the two firmwares share
 

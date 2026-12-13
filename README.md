@@ -45,14 +45,20 @@ python tools/firmware/build_roundtrip.py
 ```
 
 This writes `release/roundtrip/L6max.BIN`. It is the stock package with the
-last letter of the USB product name in upper case, and its checksum. Two
-bytes differ from stock, at offsets 0xc1c95 and 0x1ff.
+last letter of the USB product name in upper case, and with the version string
+at 1.11 in both trailers. Four bytes differ from stock, at offsets 0xccc6f,
+0x1a31fc, 0x1a81fc and 0x1ff.
 
 To try it, copy the file to the top folder of a card that was formatted in the
 L6max, then follow Zoom's update guide. In short, power on with the card in,
 choose "Execute" on the confirmation screen, power off, and power on again.
-The mixer then shows the USB name "ZOOM L6MAX" to a computer instead of
-"ZOOM L6max".
+The mixer then reports version 1.11 on its System, Firmware page, and the USB
+product name the computer reads from the mixer becomes "ZOOM L6MAX".
+
+A name that Windows shows in Device Manager can come from its driver or from
+a cached description, so it may stay "ZOOM L6max" even when the mixer sends
+the new one. USBView shows what the mixer sends. Attaching the mixer to WSL2
+with usbipd and running `lsusb -v` shows it too.
 
 To put the stock firmware back, copy Zoom's `L6max.bin` to the card as
 `L6max.BIN` and update again. If the mixer does not start, power it on while
