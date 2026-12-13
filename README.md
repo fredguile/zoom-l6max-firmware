@@ -20,6 +20,9 @@ first test image.
 - `tools/firmware/map_l6_to_l6max.py` lines the L6 and L6max images up and
   writes `tools/firmware/l6_to_l6max_map.json`.
 - `tools/firmware/build_roundtrip.py` makes the first test image.
+- `tools/firmware/build_label.py` makes the first image with added code, from
+  `src/l6max/label.S`.
+- `tests/emulation/verify_label.py` checks that image in an emulator.
 - `patcher/` is still the L6 page and its recipes.
 
 ## Setup
@@ -63,6 +66,24 @@ with usbipd and running `lsusb -v` shows it too.
 To put the stock firmware back, copy Zoom's `L6max.bin` to the card as
 `L6max.BIN` and update again. If the mixer does not start, power it on while
 pressing PLAY/STOP. Zoom's guide says that starts the update.
+
+## Version label image
+
+```sh
+python tools/firmware/build_label.py
+```
+
+This writes `release/label/L6max.BIN`. It is the stock package with one added
+routine, one more loader record, the table's end pointer moved by one record,
+the call at 0x80039486 turned into a branch to the routine, and the checksum.
+55 bytes differ from stock. The version in the package stays at Zoom's 1.10.
+
+On the mixer, **System**, then **Firmware** shows the system version as
+"1.10c". The Editor and the bootloader still see 1.10.
+
+`tests/emulation/verify_label.py` runs the loader's records and the page call
+in an emulator. It checks that the routine is placed at 0x800f5000, that the
+audio code is unchanged, and that the page's text buffer holds "1.10c".
 
 ## Versioning
 
