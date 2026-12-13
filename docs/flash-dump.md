@@ -55,8 +55,7 @@ bytes to the bootloader. The package says the same thing in its flags, where
 0x02 means "update the system, not the bootloader".
 
 The dump cannot show whether the update code is able to write the bootloader
-area. That is a question for the bootloader's code, which has not been read
-yet. `TODO.md` has that as the next action.
+area. `docs/bootloader.md` has the answer from the bootloader's code.
 
 ## Taking another dump
 

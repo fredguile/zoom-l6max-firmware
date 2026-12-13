@@ -5,26 +5,34 @@ project's notes on the same stock code. Their addresses are L6 addresses.
 
 ## Recovery
 
-The flash dump is in hand and `docs/flash-dump.md` says what it holds. The
-bootloader's code has not been read. Reading it answers four questions about
-getting back to a working mixer when the firmware does not start.
+The flash dump is in hand, and the bootloader in it has been read.
+`docs/flash-dump.md` says what the dump holds and `docs/bootloader.md` says
+what the bootloader does. The code shows that the bootloader reads the keys
+itself, that it starts MAIN only from its own decision, and that it re-flashes
+the system region from a valid file on the card before it starts MAIN.
 
-- Does the bootloader read PLAY/STOP before it jumps to the system image, or
-  does the system image read the key during its own start-up?
-- Can the update write the first 0x50000 bytes of flash, where the bootloader
-  lives, or does it write only from 0x50000 on?
-- Does the update path stay inside the bootloader, or does it call into the
-  system image for the card or the flash?
-- What does the mixer do when the file on the card is refused, for example
-  when its checksum does not match?
+Three things are left.
 
-Write the answers in `docs/flash-dump.md`.
-`docs/research/bootloader_findings.txt` is the guide to the L6's bootloader,
-which is a cut-down build of the same codebase.
+- Confirm on the mixer that a valid file on the card updates without holding
+  PLAY/STOP. Put a different valid image on the card, for example the label
+  image while the mixer runs stock, and power on without touching a key. If
+  the mixer comes up on the card's image, the file drives the update and the
+  key is not needed.
+- Find what PLAY/STOP does in the L6max bootloader. The bootloader reads the
+  key and sends itself a message, and in the boot state that message changes
+  nothing. The user updated by holding the key with a file on the card, which
+  the file-driven path explains on its own.
+- Read what the update state shows after a failed write or verify. The
+  bootloader stays in its own loop there and waits for PLAY/STOP to be
+  released.
 
-A mixer that does not start has not been put right on the L6max. The user
-decided on 13 December 2026 not to install a deliberately broken image, so
-that step stays out of the plan.
+If the file drives the update, a file left on the card is flashed again at
+every power-on. After an update, take the file off the card unless that is
+what you want.
+
+A deliberately broken image stays out of the plan. The user decided that on
+13 December 2026, and the bootloader's code answers the recovery questions
+without it.
 
 ## Addresses
 
@@ -66,4 +74,4 @@ send. The others are found by reading the L6max code.
 
 - Keep Zoom's firmware out of git. It lives in `Reference/`, which git
   ignores.
-- Keep `README.md` and `docs/porting.md` current as each item lands.
+- Keep `README.md`, `docs/` and this file current as each item lands.

@@ -14,12 +14,16 @@ to the card. The stock firmware went back with PLAY/STOP held at power-on.
 
 - `docs/image-layout.md` says what is in the L6max package and where.
 - `docs/flash-dump.md` says what a mixer's flash holds.
+- `docs/bootloader.md` says what the bootloader does at power-on and how it
+  updates from the card.
 - `docs/porting.md` says what is carried over from the L6, in which order, and
   what the first address map places.
 - `TODO.md` lists what is left to do.
 - `docs/research/` holds the L6 project's research notes. They describe the
   stock code, which is the same codebase on both mixers.
 - `tools/firmware/inspect_l6max.py` prints the package layout.
+- `tools/firmware/inspect_boot.py` prints the bootloader's layout from a flash
+  dump.
 - `tools/firmware/map_l6_to_l6max.py` lines the L6 and L6max images up and
   writes `tools/firmware/l6_to_l6max_map.json`.
 - `tools/firmware/build_roundtrip.py` makes the first test image.

@@ -40,12 +40,14 @@ Their addresses are L6 addresses.
    USB name, and the stock file restored with PLAY/STOP held at power-on.
 2. **Flash backup and recovery.** The backup image wrote the mixer's flash to
    the card on 13 December 2026. `docs/flash-dump.md` says what the dump
-   holds. The next step is to read the bootloader in the dump and check what
-   the update writes and what it leaves alone. Holding PLAY/STOP at power-on
-   has been tried on the L6max, and from a healthy system the mixer flashed
-   the file that was on the card. A deliberately broken image is not part of
-   the plan. It is the one step that cannot be undone if the L6max bootloader
-   differs from the L6's.
+   holds, and `docs/bootloader.md` says what the bootloader does with it. The
+   bootloader reads the keys itself, and it re-flashes the system region from
+   a valid file on the card before it starts MAIN. Holding PLAY/STOP at
+   power-on has been tried on the L6max, and the mixer flashed the file that
+   was on the card. A deliberately broken image is not part of the plan. The
+   code shows that a broken system image is put right by a valid file on the
+   card, and that is cheaper to confirm with a valid image than with a broken
+   one.
 3. **Addresses.** `tools/firmware/map_l6_to_l6max.py` gives the first pass.
    The sites it does not place are found by reading the L6max code.
 4. **Build.** One script assembles the image: the patched sites in MAIN, the
