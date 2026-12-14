@@ -42,34 +42,58 @@ on 14 December 2026. Two things are rough.
 
 `TODO.md` lists what is left to do.
 
-## The images
+## Setup
 
-Each one is the stock package with one thing changed. The scripts that build
-them are in `tools/firmware/`.
+No firmware is in this repository, and that is on purpose.
 
-| Image | What it changes | Checked by |
-|---|---|---|
-| `release/roundtrip/L6max.BIN` | one letter of the USB product name in upper case | |
-| `release/label/L6max.BIN` | one routine and one loader record, so the Firmware page shows 1.10c | `tests/emulation/verify_label.py` |
-| `release/backup/L6max.BIN` | the label image with more, so the Firmware page writes the mixer's whole flash to `A:\FLASH.BIN` on the card, once | `tests/emulation/verify_backup.py` |
-| `release/probe/L6max.BIN` | one routine and one loader record, so the Firmware page shows whether two bytes of the saved settings survive a power cycle | `tests/emulation/verify_probe.py` |
-| `release/l6max/L6max.BIN` | the stereo AUX send, its switch and the linked limiters | `tests/emulation/verify_l6max.py`, `tests/emulation/verify_hold.py` |
-| `release/l6max/L6max-diag.BIN` | the release image with lights that read the id of the last key event | `tests/emulation/verify_hold.py --diagnostic` |
+- **The built images are not in git.** They are build outputs. The build
+  writes `release/l6max/L6max.BIN`, and that file is what goes on the card.
+- **Zoom's own firmware is not in git.** It is Zoom's, and it is on Zoom's
+  website. A build starts from it.
 
-The four test images have all been on a mixer. The probe image showed on
-14 December 2026 that two bytes of the saved settings do not come back after
-a power cycle, so the stereo mode is not persisted and the mixer starts mono
-at every power-on.
+Download `L6max_v1.10_E.zip` from Zoom's website, and `L6_v1.20_E.zip` if you
+want the address map. Put them in `Reference/`, which git ignores.
 
-The diagnostic image reads the id of the last key event on the six lights
-with a name on the panel: the light of the view 0 counts 1, AUX 1 counts 2,
-AUX 2 counts 4, EFX counts 8, SUBMIX counts 16 and PAN counts 32. It found
-the id 25 for the AUX 1 button, and that is the id the release image looks
-for.
+- `Reference/L6max_v1.10_E/L6max.bin` from Zoom's `L6max_v1.10_E.zip`.
+- `Reference/L6_v1.20_E/L6.BIN` from Zoom's `L6_v1.20_E.zip`, which only the
+  address map needs.
 
-A name that Windows shows in Device Manager can come from its driver or from
-a cached description, so it may stay "ZOOM L6max" even when the mixer sends
-the new one. USBView shows what the mixer sends.
+Python 3.12 or newer, then:
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+## The release image
+
+```sh
+python tools/firmware/build_l6max.py
+```
+
+This writes `release/l6max/L6max.BIN`. It is the stock package with the
+stereo AUX send, its switch and the linked limiters.
+
+- **Mono at every power-on.** AUX 1 and AUX 2 are the stock two sends.
+- **Stereo.** Hold AUX 1 for 1.5 seconds. AUX 1 carries left and AUX 2
+  right. Each channel's AUX 1 send sets how loud it is in the pair, and its
+  pan places it.
+- **Leaving stereo.** Hold AUX 1 for 1.5 seconds again. The mixer goes back
+  to the two mono sends.
+- **The stereo send.** In stereo there is one send value, and it is a third
+  value. The mono AUX 1 and AUX 2 sends are kept and come back when you
+  leave. The first time you turn stereo on after a power cycle, the stereo
+  send starts at the mono AUX 1 send. After that it keeps its own value until
+  the power goes off.
+- **Lights.** In stereo both AUX lights stay lit in every view. The AUX 2
+  view shows the stereo send.
+- **Limiters.** In stereo the two AUX limiters share one gain, so the image
+  does not move when one side limits.
+
+`tests/emulation/verify_l6max.py` checks the loader, the patch sites and the
+Firmware page, which shows "1.10c". `tests/emulation/verify_hold.py` checks
+the hold against the stock key code.
 
 ## Putting an image on the mixer
 
@@ -83,21 +107,9 @@ card as `L6max.BIN` and update again. Without the key held the mixer does
 not update, so a file left on the card does not re-flash it at every
 power-on.
 
-## Setup
-
-Python 3.12 or newer, then:
-
-```sh
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-```
-
-Put Zoom's firmware in `Reference/`, which git ignores.
-
-- `Reference/L6max_v1.10_E/L6max.bin` from Zoom's `L6max_v1.10_E.zip`.
-- `Reference/L6_v1.20_E/L6.BIN` from Zoom's `L6_v1.20_E.zip`, which only the
-  address map needs.
+A name that Windows shows in Device Manager can come from its driver or from
+a cached description, so it may stay "ZOOM L6max" even when the mixer sends
+the new one. USBView shows what the mixer sends.
 
 ## What is here
 
@@ -110,8 +122,8 @@ Put Zoom's firmware in `Reference/`, which git ignores.
 - `TODO.md` lists what is left to do.
 - `docs/research/` holds the L6 project's research notes. They describe the
   stock code, which is the same codebase on both mixers.
-- `tools/firmware/` builds the images and holds the address map.
-- `tests/emulation/` checks the images in an emulator.
+- `tools/firmware/` builds the image and holds the address map.
+- `tests/emulation/` checks the image in an emulator.
 
 ## Versioning
 
