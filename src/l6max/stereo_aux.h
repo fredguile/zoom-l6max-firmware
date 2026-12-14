@@ -1,0 +1,16 @@
+#ifndef L6MAX_STEREO_AUX_H
+#define L6MAX_STEREO_AUX_H
+/* The stereo AUX send, its switch and the lights that show it. */
+#include <stdint.h>
+
+#define SA_TOGGLE_EVENT 3u            /* an event category Main's dispatcher does not handle */
+#define SA_TOGGLE_MAGIC 0x4c364d58u   /* 'L6MX': the AUX 1 + AUX 2 hold */
+
+extern volatile uint32_t aux_mode;    /* 0: the stock two mono sends, 1: the stereo pair */
+
+int stereo(void);
+void sa_toggle(void);
+int panel_recording(void);
+void panel_draw(uint32_t view);
+
+#endif

@@ -54,23 +54,31 @@ run. The probe is not needed for the plan.
 
 ## Build
 
-- One script assembles the release image. It patches the sites in MAIN and
-  the two call sites in the audio code, places the added code in the freed
-  audio source span, adds the loader records, recomputes the checksum, and
-  refuses any byte that changes outside the planned spans.
-  `tools/firmware/build_backup.py` is the model for the placement and the
-  checks.
-- The browser patcher gets a recipe for `L6max.BIN`.
+Done. `tools/firmware/build_l6max.py` assembles `release/l6max/L6max.BIN`. It
+patches the nine sites in MAIN and the two call sites in the audio code,
+places the added code in the freed audio source span, adds the two loader
+records, recomputes the checksum, and refuses any byte that changes outside
+the planned spans. `tests/emulation/verify_l6max.py` runs the loader's
+records, the patch sites and the Firmware page hook in an emulator.
+
+- The browser patcher still needs a recipe for `L6max.BIN`.
 
 ## Features
 
-- The stereo AUX send, switched by AUX 1 and AUX 2 pressed together.
-- In stereo, both AUX lights stay lit and do not blink.
+Written, and not yet on the mixer.
+
+- The stereo AUX send, switched by AUX 1 and AUX 2 held together for 1.5 s.
+- In stereo, both AUX lights stay lit in every view and do not blink. The
+  view drawing function at 0x80053c30 is hooked for that.
 - The linked AUX limiters.
+- The mode is not saved. The mixer starts mono at every power-on.
 
 ## Checks
 
-- Emulator checks for the stereo AUX send, the limiters and a long run.
+- `tests/emulation/verify_l6max.py` checks the loader, the patch sites and
+  the Firmware page.
+- Still to write: the emulator checks for the stereo filter, the hold, the
+  lights, the limiters and a long run.
 - The browser patcher page, which is still the L6 page.
 - The host helpers in `tools/device/`, for a computer that can see the mixer
   over USB.

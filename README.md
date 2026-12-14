@@ -10,6 +10,8 @@ first changed one letter of the USB product name, and the second made the
 Firmware page show the version as "1.10c". The third writes the mixer's flash
 to the card. The stock firmware went back with PLAY/STOP held at power-on.
 
+The release image is built and has not been on the mixer.
+
 ## What is here
 
 - `docs/image-layout.md` says what is in the L6max package and where.
@@ -38,6 +40,10 @@ to the card. The stock firmware went back with PLAY/STOP held at power-on.
 - `tools/firmware/build_probe.py` makes the image that shows whether two bytes
   of the saved settings survive a power cycle, from `src/l6max/probe.S`.
 - `tests/emulation/verify_probe.py` checks that image in an emulator.
+- `tools/firmware/build_l6max.py` makes the release image, from
+  `src/l6max/hooks.S`, `src/l6max/stereo_aux.c` and `src/l6max/panel.c`.
+- `tests/emulation/verify_l6max.py` checks that image's loader, patch sites
+  and Firmware page in an emulator.
 - `patcher/` is still the L6 page and its recipes.
 
 ## Setup
@@ -167,6 +173,29 @@ turns stereo on until the power goes off.
 in an emulator, with the save request replaced by a stub that counts the
 calls. It checks that the first call writes the two bytes, asks for one save
 and leaves "1.10c", and that the second call finds them and leaves "1.10d".
+
+## Release image
+
+```sh
+python tools/firmware/build_l6max.py
+```
+
+This writes `release/l6max/L6max.BIN`. It is the stock package with the
+stereo AUX send, its AUX 1 + AUX 2 switch and the linked AUX limiters.
+
+- **Mono.** The mixer starts here at every power-on. AUX 1 and AUX 2 are the
+  stock two sends.
+- **Stereo.** Hold AUX 1 and AUX 2 together for 1.5 seconds. AUX 1 carries
+  left and AUX 2 right. Each channel's AUX 1 send sets how loud it is in the
+  pair, and its pan places it. Both AUX lights stay lit in every view. The
+  mode is not saved, so a power cycle brings back mono.
+- **Limiters.** In stereo the two AUX limiters share one gain, so the image
+  does not move when one side limits.
+
+The image has not been on the mixer, and the emulator checks for the filter,
+the hold, the lights and the limiters are not written yet.
+`tests/emulation/verify_l6max.py` checks the loader, the patch sites and the
+Firmware page, which shows "1.10c".
 
 ## Versioning
 

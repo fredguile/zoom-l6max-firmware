@@ -17,15 +17,14 @@ To bring a file in, run `git checkout upstream/main -- <path>`, or
 
 | L6 file | Becomes | What it does |
 |---|---|---|
-| `src/capture/master/stereo_aux.c`, `.h` | `src/l6max/stereo_aux.c`, `.h` | The stereo filter on the stock gain requests |
-| `src/capture/master/panel.c` | `src/l6max/panel.c` | The AUX 1 + AUX 2 hold and its LED confirmation |
-| `src/capture/master/master_hooks.S` | `src/l6max/hooks.S` | The adapters at each patched site and the two limiter routines |
-| `src/capture/master/stock.h` | `src/l6max/stock.h` | The stock addresses, one column for the L6max |
-| `src/capture/hook_macros.inc` | `src/l6max/hook_macros.inc` | The save, call, restore convention of an adapter |
-| `src/capture/master/master_query.c` | `src/l6max/query.c` | The status query, which reads the flash for the backup |
-| `tools/firmware/build_release.py` and the modules it uses | `tools/firmware/build_l6max.py` | The build, the allowed-span checks and the patcher recipe |
-| `tests/emulation/verify_stereo_aux*.py`, `verify_aux_limiter.py`, `verify_long_uptime.py`, `verify_patcher.py`, `verify_bootloader.py` | `tests/emulation/` | The emulator checks |
-| `tools/device/l6_aux_*.py`, `l6_panel_monitor.py`, `l6_flash_backup.py`, `install_release.py`, `l6_transfer_mode.py` | `tools/device/` | The host helpers, with the L6max port names |
+| `src/capture/master/stereo_aux.c`, `.h` | `src/l6max/stereo_aux.c`, `.h` | The stereo filter on the stock gain requests. Written. |
+| `src/capture/master/panel.c` | `src/l6max/panel.c` | The AUX 1 + AUX 2 hold, the task that polls it and the two AUX lights. Written. |
+| `src/capture/master/master_hooks.S` | `src/l6max/hooks.S` | The displaced stock instructions, the two limiter routines and the Firmware page label. Written. |
+| `src/capture/master/stock.h` | `src/l6max/stock.h` | The stock addresses, one column for the L6max. Written. |
+| `src/capture/hook_macros.inc` | none | Not needed. Each adapter on the L6max is a plain C function or a short routine of its own. |
+| `tools/firmware/build_release.py` and the modules it uses | `tools/firmware/build_l6max.py` | The build and the allowed-span checks. Written. The patcher recipe is still to do. |
+| `tests/emulation/verify_stereo_aux*.py`, `verify_aux_limiter.py`, `verify_long_uptime.py`, `verify_patcher.py` | `tests/emulation/` | The emulator checks. Started. |
+| `tools/device/l6_aux_*.py`, `l6_panel_monitor.py`, `install_release.py`, `l6_transfer_mode.py` | `tools/device/` | The host helpers, with the L6max port names. Not started. |
 
 `patcher/` is still the L6 page with the L6 recipes. It stays as the base for
 the L6max page until the first L6max recipe exists. `docs/research/` holds the
@@ -48,17 +47,22 @@ Their addresses are L6 addresses.
    broken image is not part of the plan, because a broken system image is put
    right by a valid file on the card and the key held, which the mixer has
    now done twice.
-3. **Addresses.** `tools/firmware/l6max_stereo_aux_sites.json` holds the
-   L6max address for every site the feature uses, with how it was found. Two
-   reset sites have no L6max counterpart, and the panel key and LED indices
-   are still to be read.
-4. **Build.** One script assembles the image: the patched sites in MAIN, the
-   two call sites in the audio code, the added code in the freed source span,
-   two more loader records, and the checksum. Everything else stays stock.
-5. **Features.** The switch is AUX 1 and AUX 2 pressed together. In stereo,
-   both AUX lights stay lit and do not blink.
-6. **Checks.** The emulator runs the L6max image with the added code. The
-   browser patcher gets a recipe for `L6max.BIN`.
+3. **Addresses.** Done. `tools/firmware/l6max_stereo_aux_sites.json` holds
+   the L6max address for every site the feature uses, with how it was found.
+   One site was added when the features were written, the view drawing
+   function at 0x80053c30, which the lights in stereo need.
+4. **Build.** Done. `tools/firmware/build_l6max.py` assembles the image: the
+   patched sites in MAIN, the two call sites in the audio code, the added code
+   in the freed source span, two more loader records, and the checksum.
+   Everything else stays stock.
+5. **Features.** Written. The stereo AUX send, the AUX 1 + AUX 2 hold, both
+   AUX lights lit in stereo and the linked AUX limiters are in the image.
+   None of it has been on the mixer.
+6. **Checks.** Started. `tests/emulation/verify_l6max.py` runs the loader's
+   records, the patch sites and the Firmware page hook in an emulator. The
+   checks for the stereo filter, the hold, the lights and the limiters are
+   still to write, and the browser patcher still needs a recipe for
+   `L6max.BIN`.
 
 ## Address map
 
@@ -179,6 +183,109 @@ L6max also has three loops that already read the louder of two sides.
 The alignment tool's pattern search reported one L6max loop instead of two
 because it checked the wrong byte of the call. That is fixed, and
 `tools/firmware/l6_to_l6max_map.json` now lists both.
+
+The release links them as the L6 does. Each detector's three instructions
+become a call of a routine in the added code. In stereo AUX 1's routine takes
+the louder of the two sides and keeps it in a 64-float buffer, and AUX 2's
+routine reads it back, because AUX 1's block has already written its output
+over its own samples. In mono each routine takes its own side, as stock.
+
+The L6max keeps the two limiter states 0x30 bytes apart, at B+0x81c4 and
+B+0x81f4, and their output level factors at B+0x81a0 and B+0x81ac. The stock
+initialiser at 0x8001705c gives both the same attack, release, lookahead and
+level factor, and it sets both enables from one register.
+
+## The release image
+
+`tools/firmware/build_l6max.py` assembles `release/l6max/L6max.BIN` from
+Zoom's stock package. `tests/emulation/verify_l6max.py` runs the loader's
+records, the patch sites and the Firmware page hook in an emulator. The image
+has not been on the mixer.
+
+### What changes in the package
+
+- Nine sites in MAIN become a branch or a call into the added code.
+- The two AUX limiter detectors of the audio code call the added code's
+  routines, and the audio code is stored packed. The stock decoder expands it
+  to 0x20220000 at start-up, so the mixer runs the audio code with those two
+  call sites changed and nothing else.
+- The span the audio copy read from is then free. Two more loader records go
+  in the empty slots after the table. The first expands the added code to its
+  place in that span, and the second zeroes its globals.
+- The table's end pointer moves by two records, and the checksum is
+  recomputed.
+
+| Site | Address | Becomes |
+|---|---|---|
+| the gain-ramp request | 0x80014000 | a branch to `sa_ramp` |
+| the mono pan veneer | 0x80004380 | a branch to `sa_mono_pan` |
+| the stereo balance veneer | 0x800040d8 | a branch to `sa_balance` |
+| the end of the reset of all channels | 0x8002fbd8 | a call of `sa_reset` |
+| the end of the reset of one channel pair | 0x80004abe | a call of `sa_reset` |
+| after the idle task exists | 0x8008ecb8 | a call of `startup_register` |
+| Main's event receive | 0x8003633e | a call of `main_receive` |
+| the view drawing | 0x80053c30 | a branch to `panel_draw` |
+| the Firmware page's formatter call | 0x80039486 | a branch to `label_hook` |
+| AUX 1's limiter detector, in the audio code | 0x2022bd4a | a call of `sa_limit_a` |
+| AUX 2's limiter detector, in the audio code | 0x2022bfce | a call of `sa_limit_b` |
+
+| What | Address | Bytes |
+|---|---|---|
+| Packed audio code | 0x800f4a48 | 0xa676 |
+| Added code | 0x800ff100 | 0x40a |
+| Globals | 0x80100100 | 0x12c |
+| Packed added code | 0x8010022c | 0x368 |
+
+The span ends at 0x80104e70, and the rest of it is 0xff. The added code is
+`src/l6max/hooks.S`, `src/l6max/stereo_aux.c` and `src/l6max/panel.c`.
+
+### The stereo filter
+
+The filter works as it does on the L6. An AUX 1 gain request carries G[j], the
+gain the stock code computes for lane j's AUX 1 send. In stereo it becomes a
+request for each side of the pair, G[j] times the lane's left factor and G[j]
+times its right factor, each through the stock ramp with that row's own ramp
+state. AUX 2 requests are dropped, and everything else passes through
+unchanged.
+
+The L6max has twelve lanes and rows 0x30 bytes apart, so the filter's row
+check is 0x60 bytes where the L6's is 0x50. Lanes 0 to 3 are mono and the
+stereo pairs start at lane 4, so the mono pan hook refreshes lanes 0 to 3 and
+the balance hook maps channel c to lanes 4+2c and 5+2c.
+
+### The hold
+
+A task of its own reads the two buttons' live state every 25 ms. When both
+are held for 1.5 s, the task posts one private event to Main, which toggles
+the mode. The event has category 3, which Main's dispatcher does not handle.
+The task is created
+at 0x8008ecb8, where the stock code has just created its idle task and has
+not started the scheduler. It runs at priority 1, above the idle task and
+below every stock task, and its stack is 512 words. If the task cannot be
+created, nothing posts the event and the mixer stays stock mono.
+
+The hold is refused while a recording runs or is being finalized. Holds are
+ignored until one second after Main first received an event.
+
+### The lights in stereo
+
+The requirement is that in stereo both AUX lights stay lit and do not blink.
+On the L6 the lights show the new mode for two seconds and then the stock
+view indication returns, and they blink when the mode is stereo. Here the
+view drawing function at 0x80053c30 is hooked instead. After every redraw it
+lights both AUX lights again, whichever view is drawn, so they stay on for as
+long as the mode is stereo. When the hold switches back to mono, the stock
+indication returns.
+
+That reading of the requirement costs one more patch site than the L6 has. A
+two-second confirmation instead would need no site there, and the change
+would be small.
+
+### The mode is not saved
+
+The mode is a word in the added code's globals, which the loader's record
+zeroes at start-up. The mixer starts mono at every power-on, and the hold
+turns stereo on until the power goes off.
 
 ## Bring-up functions
 

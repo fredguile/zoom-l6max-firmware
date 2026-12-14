@@ -1,5 +1,5 @@
 {
- "note": "L6max v1.10 addresses for the stereo AUX send, its mono/stereo switch and the linked AUX limiters, with the L6 v1.20 address each one replaces. Placed by reading the L6max code on 14 December 2026; tools/firmware/l6_to_l6max_map.json holds what the alignment tool places on its own. kind patch: an instruction site the release replaces. kind call: a stock function the added code calls. kind data: a stock variable it reads or writes. kind audio: a site in the audio code, at its RAM address. A call address is a Thumb function pointer, so add 1 for the pointer.",
+ "note": "L6max v1.10 addresses for the stereo AUX send, its mono/stereo switch and the linked AUX limiters, with the L6 v1.20 address each one replaces. Placed by reading the L6max code on 14 December 2026; tools/firmware/l6_to_l6max_map.json holds what the alignment tool places on its own. kind patch: an instruction site the release replaces, unless patched is false. kind call: a stock function the added code calls. kind data: a stock variable it reads or writes. kind audio: a site in the audio code, at its RAM address. A call address is a Thumb function pointer, so add 1 for the pointer.",
  "l6_sha256": "0517813eca54f29f6bb70d2010d9b34642c16613bea3e7c8c9e6d73bf1c5ba60",
  "l6max_sha256": "4e20f92c9c5131ed082c0feec2b2d7d0445fb576296f11f6dace56a4fc0c9b47",
  "sites": [
@@ -8,7 +8,7 @@
   {"name": "sa_balance", "kind": "patch", "l6": "0x80002960", "l6max": "0x800040d8", "how": "the same veneer, found by a local match of 17 of 18 instructions; it maps channel c to lane 4+2c on the L6max and 2+2c on the L6"},
   {"name": "sa_reset1", "kind": "patch", "l6": "0x80002c08", "l6max": "0x8002fbd8", "how": "the L6max has no reset veneer. This is the call of the bulk recompute with argument 0 at the end of the reset of all channels, 0x8002fa10. It stores the gains directly, so a hook here re-issues them through the filter"},
   {"name": "sa_reset2", "kind": "patch", "l6": "0x80002c20", "l6max": "0x80004abe", "how": "the same call at the end of the reset of one channel pair, 0x80004430"},
-  {"name": "startup_init", "kind": "patch", "l6": "0x80069144", "l6max": "0x8007eeee", "how": "the same call, found by a local match of 80 of 80 instructions; it calls 0x8008ec88 on the L6max, where the L6 calls 0x80075c78"},
+  {"name": "startup_init", "kind": "patch", "l6": "0x80069144", "l6max": "0x8007eeee", "how": "the same call, found by a local match of 80 of 80 instructions; it calls 0x8008ec88 on the L6max, where the L6 calls 0x80075c78. The release does not patch it: the call before it returns only when the Main task was created, so the hold's task is created at startup_idle alone", "patched": false},
   {"name": "startup_idle", "kind": "patch", "l6": "0x80075ca8", "l6max": "0x8008ecb8", "how": "the alignment tool lines it up; the same mov.w r0,#0x20"},
   {"name": "receive_1", "kind": "patch", "l6": "0x8002c608", "l6max": "0x8003633e", "how": "Main's only event receive call on the L6max, in the loop at 0x80036070; it takes the place of all five L6 sites"},
   {"name": "receive_2", "kind": "patch", "l6": "0x8002c74c", "l6max": null, "how": "covered by receive_1: the L6max's Main loop has one receive call"},
@@ -60,6 +60,7 @@
   {"name": "VIEW_AUX2", "l6max": "5", "how": "the view AUX 2 selects"},
   {"name": "VIEW_EFX", "l6max": "6", "how": "the view EFX selects"},
   {"name": "VIEW_PAN", "l6max": "8", "how": "the view PAN selects; the L6max has SUBMIX at 7, where the L6 has PAN"},
-  {"name": "MODE_BYTES", "how": "not needed. The probe image showed on 14 December 2026 that two bytes at CONFIG+0xb1c do not come back after a power cycle, so the mode is a variable in the added code's globals and the mixer starts mono"}
+  {"name": "MODE_BYTES", "how": "not needed. The probe image showed on 14 December 2026 that two bytes at CONFIG+0xb1c do not come back after a power cycle, so the mode is a variable in the added code's globals and the mixer starts mono"},
+  {"name": "VIEW_DRAW", "l6max": "0x80053c30", "how": "the stock view drawing: it reads the selected view and lights that view's LED with SELECT_LED. The L6 has no hook here, because its LED show ends by itself. The L6max release replaces its first four bytes, so that in stereo both AUX lights are lit again after every redraw"}
  ]
 }
