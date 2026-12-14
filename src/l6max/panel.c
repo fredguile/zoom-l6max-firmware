@@ -11,6 +11,11 @@
  * already uses to switch views. In those events the second word is 0 for a
  * press and 1 for a release.
  *
+ * AUX 1 is the id 25 in those events. The stock key tables give the id 13 to
+ * the key of the view 4 in the panel's own numbering, but the mixer sends 25
+ * for the AUX 1 button, which the diagnostic image reads out of the event.
+ * The id 25 selects the view 4 in the stock key handler, the view of AUX 1.
+ *
  * While the mode is stereo both AUX lights stay lit and do not blink, and the
  * AUX 2 view is drawn as the AUX 1 view, so that the screen and the knob work
  * on the one stereo send. The view drawing function is hooked for both.
@@ -19,7 +24,7 @@
 #include "stock.h"
 #include "stereo_aux.h"
 
-#define ID_AUX1 13u            /* AUX 1 in Main's key events; the second word is 0 for a press and 1 for a release */
+#define ID_AUX1 25u            /* AUX 1 in Main's key events; the second word is 0 for a press and 1 for a release */
 #define HOLD_TICKS 1500u       /* the button held this long switches the mode, once per hold */
 #define ARM_TICKS 1000u        /* holds count from this long after Main first received an event */
 #define REPEAT_TICKS 1000u     /* a press message this long after the last event starts a new hold */

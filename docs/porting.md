@@ -60,9 +60,9 @@ Their addresses are L6 addresses.
    images ran on the mixer on 14 December 2026 and none of them turned the
    pair on from a hold. The first two read the hold from the key state word.
    The third timed it from the moment AUX 1 was let go. The fourth timed it
-   from the press, the way the stock code reads the same event, and it still
-   did nothing while the button was held. The diagnostic image shows what the
-   mixer sends.
+   from the press but looked for the wrong id, and the diagnostic image showed
+   that the mixer sends the id 25 for the AUX 1 button. The fifth uses that
+   id and has not been on the mixer.
 6. **Checks.** Started. `tests/emulation/verify_l6max.py` runs the loader's
    records, the patch sites and the Firmware page hook in an emulator.
    `tests/emulation/verify_hold.py` runs the stock key handler and the stock
@@ -124,11 +124,12 @@ and never switched again. The second image treated 0 as held, so it never
 switched at all. The hold is therefore timed from the button's own press and
 release events, which the stock code already uses to switch views.
 
-Main's key events carry AUX 1 as id 13. The panel handler at 0x8004c578 makes
+Main's key events carry AUX 1 as id 25. The panel handler at 0x8004c578 makes
 the event from the panel's message. It takes the category, the key id and two
 zero words from the table at 0x800c4a0c, and writes the second word itself.
-The table marks AUX 1, AUX 2, EFX and SUBMIX as inverted keys, and for them
-the second word is 0 for the panel's 0x90 message and 1 for its 0x91 message.
+The table marks four keys as inverted, and for them the second word is 0 for
+the panel's 0x90 message and 1 for its 0x91 message. For the other keys it is
+the other way round, so the second word is 0 for the key down either way.
 
 The key handler turns that second word into the key's state. The function at
 0x80028020 reads the table at 0x80028034, which holds 1, 0, 2, 3, 4, 5, so a
@@ -141,6 +142,16 @@ The third image had that the wrong way round, so it timed the hold from the
 release and never turned the pair on while the button was down.
 `tests/emulation/verify_hold.py` runs the stock handler and the stock view
 switch on both events, so the reading is checked against the stock code.
+
+The id of AUX 1 took longer. The stock key tables give the id 13 to the key
+of the view 4 in the stock code's own numbering: the table at 0x800c48c4
+maps the key value 0x19 to the panel's group 2 key 0, and the table at
+0x800c4a0c gives that key the id 13. The mixer does not send that id for the
+AUX 1 button. The diagnostic image read the id out of the event on
+14 December 2026: the light of the view 0, EFX and SUBMIX came on, which is
+the id 25. The id 25 is the panel's group 4 key 0, and its case in the key
+handler selects the view 4, the view of AUX 1. The light of the view 0 is the
+HIGH button's light.
 
 AUX 1 and AUX 2 are bits 0 and 1 of one state word at 0x8088355c, so they are
 adjacent bits of one panel bank, as on the L6, where that made the pair

@@ -203,8 +203,8 @@ turned the pair on from a hold. The first two read the hold from the key state
 word, which reads 1 for both AUX buttons whatever they do. The third timed it
 from the moment AUX 1 was let go instead of the moment it went down. The
 fourth timed it from the press, the way the stock code reads the same event,
-and it still did nothing while the button was held. The diagnostic image
-below shows what the mixer tells the added code.
+but it looked for the id 13, and the mixer sends the id 25 for the AUX 1
+button. The fifth uses the id 25 and has not been on the mixer.
 `tests/emulation/verify_l6max.py` checks the loader, the patch sites and the
 Firmware page, which shows "1.10c". `tests/emulation/verify_hold.py` checks
 the hold against the stock key code. The emulator checks for the filter, the
@@ -221,12 +221,17 @@ lights that show what the mixer told the added code. Copy it to the card as
 `L6max.BIN` and update with PLAY/STOP held at power-on.
 
 The six lights with a name on the panel carry the id of the last key event in
-binary. LEVEL counts 1, AUX 1 counts 2, AUX 2 counts 4, EFX counts 8, SUBMIX
-counts 16 and PAN counts 32. Add up the lights that are on. Only those six
-lights are on, so the mixer's own view light is off.
+binary. The light of the view 0 counts 1, AUX 1 counts 2, AUX 2 counts 4, EFX
+counts 8, SUBMIX counts 16 and PAN counts 32. Add up the lights that are on.
+Only those six lights are on, so the mixer's own view light is off.
 
 After the update, press nothing and look: no light should be on, because no
 key event has arrived yet. Then press AUX 1 once and look again.
+
+On 14 December 2026 the light of the view 0, EFX and SUBMIX came on, which is
+the id 25. That is the id the mixer sends for the AUX 1 button. The light of
+the view 0 is the HIGH button's light, so the view numbers are the L6max's
+own.
 
 ## Versioning
 

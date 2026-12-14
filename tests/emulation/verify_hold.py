@@ -6,11 +6,11 @@
 What it checks:
 
 1. The stock key handler, 0x80036a40, is given the two events the panel makes
-   for AUX 1, (0, 0, 13, 0, 0) and (0, 1, 13, 0, 0). It hands the first to the
+   for AUX 1, (0, 0, 25, 0, 0) and (0, 1, 25, 0, 0). It hands the first to the
    view switch with the key down and the second with the key up. The stock
-   view switch, 0x800550c8, then reports the first as a press and the second
-   as a release. The hold takes the meaning of the event's second word from
-   there, so it cannot read it the wrong way round again.
+   view switch, 0x80053bb0, then draws the AUX 1 view for the first and does
+   nothing for the second. The hold takes the meaning of the event's second
+   word from there, so it cannot read it the wrong way round again.
 2. The release image's key hook starts the hold on the first event and ends
    it on the second, and the stock handler runs each time.
 3. The poll task posts one event after 1.5 s of holding and none when the
@@ -32,9 +32,9 @@ from unicorn.arm_const import (UC_ARM_REG_FPEXC, UC_ARM_REG_R0, UC_ARM_REG_R1, U
                                UC_ARM_REG_LR, UC_ARM_REG_PC, UC_ARM_REG_R4, UC_ARM_REG_R5, UC_ARM_REG_SP)
 
 KEY_HANDLER = 0x80036a40       # Main's key handler
-VIEW_SWITCH = 0x800550c8       # the stock switch for the views 4 to 7
-BUTTON_EVENT = 0x80043558      # where the switch reports a press or a release
-KEY_STATE = 0x80462d60         # the stock store for the AUX 1 key state
+VIEW_SWITCH = 0x80053bb0       # the stock switch that selects a view
+VIEW_DRAWING = 0x80053c30      # the stock drawing of a view
+LIVE_KEYS = 0x80200408         # the byte that says which keys are live
 LOOP = 0x80000908              # the body of the loader's loop
 LOOP_EXIT = 0x8000091a         # where the loop falls through when it is done
 TABLE = image.SCATTER_TABLE
@@ -48,8 +48,8 @@ PACKET = 0x202b1000
 STATE = 0x202b2000
 STACK = 0x202b0000
 RETURN = 0x202b0100
-PRESS = (0, 0, 13, 0, 0)       # AUX 1 goes down: category 0, key down, id 13
-RELEASE = (0, 1, 13, 0, 0)     # AUX 1 comes up: category 0, key up, id 13
+PRESS = (0, 0, 25, 0, 0)       # AUX 1 goes down: category 0, key down, id 25
+RELEASE = (0, 1, 25, 0, 0)     # AUX 1 comes up: category 0, key up, id 25
 TOGGLE = (3, 0x4c364d58, 0, 0, 0)
 HOLD_TICKS = 1500
 ARM_TICKS = 1000
@@ -123,9 +123,10 @@ def check_stock(stock):
     for address, value in ((0x80000790, 0),      # the formatter of the handler's log line
                            (0x80005f38, 0),      # a pop-up is open: no
                            (0x8000b3e0, 0),      # the recorder is busy: no
-                           (0x8000b528, 7),      # the screen the view keys work on
+                           (0x8000b528, 0),      # the screen the view keys work on
                            (0x80024e98, 0)):     # the log
         uc.hook_add(UC_HOOK_CODE, returns(value), begin=address, end=address)
+    uc.mem_write(LIVE_KEYS, bytes([2]))         # the keys that are live in this state
     watch = uc.hook_add(UC_HOOK_CODE, note, begin=VIEW_SWITCH, end=VIEW_SWITCH, user_data=switches)
     for event in (PRESS, RELEASE):
         uc.mem_write(PACKET, struct.pack('<5I', *event))
@@ -134,20 +135,17 @@ def check_stock(stock):
     if [call[:2] for call in switches] != [[4, 1], [4, 0]]:
         raise SystemExit(f'the stock key handler handed the view switch {switches}, not AUX 1 down then up')
 
-    events = []
-    uc.hook_add(UC_HOOK_CODE, returns(1), begin=0x80091048, end=0x80091048)      # the lock
-    uc.hook_add(UC_HOOK_CODE, returns(0), begin=0x80090ad0, end=0x80090ad0)      # the unlock
-    uc.hook_add(UC_HOOK_CODE, returns(0x24), begin=0x800510f8, end=0x800510f8)    # the row's value
-    uc.hook_add(UC_HOOK_CODE, returns(0), begin=0x800041d8, end=0x800041d8)
-    uc.hook_add(UC_HOOK_CODE, note, begin=BUTTON_EVENT, end=BUTTON_EVENT, user_data=events)
-    for flag in (1, 0):
-        uc.mem_write(KEY_STATE, b'\xff\xff\xff\xff')
-        run(VIEW_SWITCH, (4, flag))
-        if word(uc, KEY_STATE) != flag:
-            raise SystemExit(f'the stock view switch did not store {flag} as the AUX 1 key state')
-    if events != [[1, 30, 0], [1, 30, 1]]:
-        raise SystemExit(f'the stock view switch reported {events}, not a press then a release')
-    print('stock: (0, 0, 13, 0, 0) is AUX 1 down and (0, 1, 13, 0, 0) is AUX 1 up')
+    drawn = []
+    uc.hook_add(UC_HOOK_CODE, note, begin=VIEW_DRAWING, end=VIEW_DRAWING, user_data=drawn)
+    uc.hook_add(UC_HOOK_CODE, returns(0), begin=0x80052e30, end=0x80052e30)   # the view did not change
+    run(VIEW_SWITCH, (4, 1))
+    if [call[0] for call in drawn] != [4]:
+        raise SystemExit(f'the stock view switch drew {drawn} for a press, not the AUX 1 view')
+    drawn.clear()
+    run(VIEW_SWITCH, (4, 0))
+    if drawn:
+        raise SystemExit('the stock view switch drew a view for a release')
+    print('stock: (0, 0, 25, 0, 0) is AUX 1 down and (0, 1, 25, 0, 0) is AUX 1 up')
 
 
 def check_image(data, stock, layout):
@@ -266,15 +264,15 @@ def check_diagnostic(data, layout):
 
     uc.mem_write(PACKET, struct.pack('<5I', *PRESS))
     run(names['key_hook'] & ~1, (PACKET, STATE))
-    if word(uc, names['diag_id']) != 13:
+    if word(uc, names['diag_id']) != 25:
         raise SystemExit('the diagnostic image did not note the id of the press')
 
     lights = []
     uc.hook_add(UC_HOOK_CODE, note, begin=SELECT_LED, end=SELECT_LED, user_data=lights)
     run(names['panel_draw'] & ~1, (9,))
-    # The id 13 is 1, 4 and 8: LEVEL, AUX 2 and EFX.
-    if [call[:2] for call in lights] != [[0, 1], [1, 0], [2, 0], [3, 0], [4, 0], [5, 1], [6, 1], [7, 0], [8, 0], [9, 0]]:
-        raise SystemExit(f'the diagnostic image lights {lights}, not the id 13')
+    # The id 25 is 1, 8 and 16: the light of the view 0, EFX and SUBMIX.
+    if [call[:2] for call in lights] != [[0, 1], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 1], [7, 1], [8, 0], [9, 0]]:
+        raise SystemExit(f'the diagnostic image lights {lights}, not the id 25')
     print('diagnostic: the id of the last key event is shown in binary')
 
 

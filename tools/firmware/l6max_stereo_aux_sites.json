@@ -52,7 +52,7 @@
   {"name": "PAN", "l6max": "0x20016be0", "how": "C+0x110+8j: the left and right pan factors of lane j; the L6 keeps them at C+0xc0"},
   {"name": "LANES", "l6max": "12", "how": "the L6max has twelve input lanes and a row stride of 0x30 bytes, where the L6 has ten lanes and 0x28"},
   {"name": "GLOBAL_BLOCK", "l6max": "0x804601e0", "how": "CONFIG+0x25c: the start of the global settings block, where the L6 has CONFIG+0x308; the two spare bytes for the mode are not chosen yet"},
-  {"name": "KEY_AUX1", "l6max": "0x19", "how": "the panel key value of AUX 1. Main's key events carry it as id 13, with the second word 0 for a press and 1 for a release, and the hold is timed from those. KEY(0x19) reads bit 0 of the word at 0x8088355c, which the release does not use"},
+  {"name": "KEY_AUX1", "l6max": "0x19", "how": "the panel key value of AUX 1. Main's key events carry the AUX 1 button as id 25, with the second word 0 for a press and 1 for a release, and the hold is timed from those. The stock tables give the id 13 to the key of the view 4 in the stock code's own numbering, but the mixer sends 25; the diagnostic image read it out of the event on 14 December 2026. KEY(0x19) reads bit 0 of the word at 0x8088355c"},
   {"name": "KEY_AUX2", "l6max": "0x1a", "how": "the panel key value of AUX 2. Main's key events carry it as id 14. KEY(0x1a) reads bit 1 of the word at 0x8088355c, which the release does not use"},
   {"name": "KEY_EFX", "l6max": "0x1b", "how": "the panel key value of EFX"},
   {"name": "KEY_PAN", "l6max": "0x1d", "how": "the panel key value of PAN"},
