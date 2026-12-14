@@ -166,8 +166,8 @@ same boot shows 1.10d whatever the flash holds.
 The check ran on 14 December 2026. On every run the first look after a power
 cycle showed 1.10c and the second look in the same boot showed 1.10d, so the
 settings did not carry the two bytes back. The stereo AUX mode is not
-persisted. The mixer starts mono at every power-on, and the AUX 1 + AUX 2 hold
-turns stereo on until the power goes off.
+persisted. The mixer starts mono at every power-on, and the AUX 1 hold turns
+stereo on until the power goes off.
 
 `tests/emulation/verify_probe.py` runs the loader's records and the page call
 in an emulator, with the save request replaced by a stub that counts the

@@ -18,7 +18,7 @@ To bring a file in, run `git checkout upstream/main -- <path>`, or
 | L6 file | Becomes | What it does |
 |---|---|---|
 | `src/capture/master/stereo_aux.c`, `.h` | `src/l6max/stereo_aux.c`, `.h` | The stereo filter on the stock gain requests. Written. |
-| `src/capture/master/panel.c` | `src/l6max/panel.c` | The AUX 1 + AUX 2 hold, the task that polls it and the two AUX lights. Written. |
+| `src/capture/master/panel.c` | `src/l6max/panel.c` | The AUX 1 hold, the task that times it and the two AUX lights. Written. |
 | `src/capture/master/master_hooks.S` | `src/l6max/hooks.S` | The displaced stock instructions, the two limiter routines and the Firmware page label. Written. |
 | `src/capture/master/stock.h` | `src/l6max/stock.h` | The stock addresses, one column for the L6max. Written. |
 | `src/capture/hook_macros.inc` | none | Not needed. Each adapter on the L6max is a plain C function or a short routine of its own. |
@@ -134,8 +134,9 @@ them. EFX is 6 and PAN is 8, because the L6max has SUBMIX at 7.
 The mixer confirmed the panel behaviour on 14 December 2026, on the stock
 firmware. Pressing AUX 1 lit exactly the AUX 1 LED, and pressing AUX 2 lit
 exactly the AUX 2 LED. Holding AUX 1 and pressing AUX 2 switched the view to
-AUX 2 and did nothing else. Holding both for more than two seconds did nothing,
-so the hold the switch uses is free, as it is on the L6.
+AUX 2 and did nothing else. Holding both for more than two seconds did nothing.
+The switch now holds AUX 1 alone, which the stock firmware treats as a press
+of AUX 1.
 
 ### The mixer block is larger
 
