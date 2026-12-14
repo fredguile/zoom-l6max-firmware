@@ -68,8 +68,9 @@ records, the patch sites and the Firmware page hook in an emulator.
 Written. Four images ran on the mixer on 14 December 2026 and none of them
 turned the pair on from a hold. The fourth reads the press the way the stock
 code reads it, and the emulator checks the added code against the stock key
-handler. The diagnostic image lights EFX, SUBMIX and PAN for what the mixer
-sends, and it has not been on the mixer.
+handler. The first diagnostic image showed that the key hook runs and that
+no AUX 1 event carries the id 13. The second diagnostic image shows the id
+of the last key event in binary, and it has not been on the mixer.
 
 - The stereo AUX send. Holding AUX 1 for 1.5 s turns the pair on, and
   holding it again turns it off.

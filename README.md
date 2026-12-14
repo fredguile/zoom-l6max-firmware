@@ -216,19 +216,17 @@ lights and the limiters are not written yet.
 python tools/firmware/build_l6max.py --diagnostic
 ```
 
-This writes `release/l6max/L6max-diag.BIN`. It is the release image with three
+This writes `release/l6max/L6max-diag.BIN`. It is the release image with six
 lights that show what the mixer told the added code. Copy it to the card as
 `L6max.BIN` and update with PLAY/STOP held at power-on.
 
-- **EFX.** The key hook has run for a key event.
-- **SUBMIX.** The key hook has seen an AUX 1 event.
-- **PAN.** The key hook has seen the AUX 1 press.
-- **Both AUX lights.** The pair is on.
+The six lights with a name on the panel carry the id of the last key event in
+binary. LEVEL counts 1, AUX 1 counts 2, AUX 2 counts 4, EFX counts 8, SUBMIX
+counts 16 and PAN counts 32. Add up the lights that are on. Only those six
+lights are on, so the mixer's own view light is off.
 
-A light stays on once it has been seen. After the update, press nothing and
-look: no light should be on. Then hold AUX 1 and look again. The view the
-mixer shows lights its own light, so look from a view that is not EFX, SUBMIX
-or PAN.
+After the update, press nothing and look: no light should be on, because no
+key event has arrived yet. Then press AUX 1 once and look again.
 
 ## Versioning
 

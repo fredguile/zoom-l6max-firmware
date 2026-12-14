@@ -248,7 +248,7 @@ def check_image(data, stock, layout):
 
 
 def check_diagnostic(data, layout):
-    """The diagnostic image's lights: the hook, the AUX 1 event, the press, and the drawing."""
+    """The diagnostic image's lights: the id of the last key event, in binary."""
     uc = machine(data)
     run = Run(uc)
     names = layout.names
@@ -266,15 +266,16 @@ def check_diagnostic(data, layout):
 
     uc.mem_write(PACKET, struct.pack('<5I', *PRESS))
     run(names['key_hook'] & ~1, (PACKET, STATE))
-    if not word(uc, names['diag_hook']) or not word(uc, names['diag_aux1']) or not word(uc, names['diag_press']):
-        raise SystemExit('the diagnostic image did not note the AUX 1 press')
+    if word(uc, names['diag_id']) != 13:
+        raise SystemExit('the diagnostic image did not note the id of the press')
 
     lights = []
     uc.hook_add(UC_HOOK_CODE, note, begin=SELECT_LED, end=SELECT_LED, user_data=lights)
     run(names['panel_draw'] & ~1, (9,))
-    if [call[:2] for call in lights] != [[6, 1], [7, 1], [8, 1]]:
-        raise SystemExit(f'the diagnostic image lights {lights}, not EFX, SUBMIX and PAN')
-    print('diagnostic: the press lights EFX, SUBMIX and PAN')
+    # The id 13 is 1, 4 and 8: LEVEL, AUX 2 and EFX.
+    if [call[:2] for call in lights] != [[0, 1], [1, 0], [2, 0], [3, 0], [4, 0], [5, 1], [6, 1], [7, 0], [8, 0], [9, 0]]:
+        raise SystemExit(f'the diagnostic image lights {lights}, not the id 13')
+    print('diagnostic: the id of the last key event is shown in binary')
 
 
 def main():

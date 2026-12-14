@@ -40,11 +40,13 @@ static uint32_t armed, fired, blocked, last_mode, last_down;   /* blocked: the h
 
 #ifdef L6MAX_DIAG
 /* The diagnostic image's lights. The release image has none of this.
- *   EFX     the key hook has run for a key event
- *   SUBMIX  the key hook has seen an AUX 1 event
- *   PAN     the key hook has seen the AUX 1 press
- * The AUX lights are the stock ones: in stereo both are on. */
-KEEP volatile uint32_t diag_hook, diag_aux1, diag_press;
+ *
+ * The image shows the id of the last key event in binary, on the six lights
+ * that have a name on the panel: LEVEL is 1, AUX 1 is 2, AUX 2 is 4, EFX is 8,
+ * SUBMIX is 16 and PAN is 32. The id is 0 until a key event arrives, and 0
+ * lights nothing. */
+KEEP volatile uint32_t diag_id;
+#define DIAG_VIEWS 0u, 4u, 5u, 6u, 7u, 8u
 #endif
 
 int panel_recording(void) { return REC_STATE == 1u || RECORDER_BUSY; }
@@ -101,22 +103,14 @@ KEEP int32_t main_receive(uint32_t *packet) {
  * good. */
 KEEP void key_hook(uint32_t *packet, uint32_t *state) {
 #ifdef L6MAX_DIAG
-    diag_hook = 1;
+    diag_id = packet[2];
 #endif
     if (packet[0] == 0 && packet[2] == ID_AUX1) {
-#ifdef L6MAX_DIAG
-        diag_aux1 = 1;
-#endif
         uint32_t now = TICKS;
         if (packet[1]) {
             aux1_down = 0;
-        } else {
-#ifdef L6MAX_DIAG
-            diag_press = 1;
-#endif
-            if (!aux1_down || (int32_t)(now - aux1_last) > (int32_t)REPEAT_TICKS) {
-                aux1_down = now | 1u;
-            }
+        } else if (!aux1_down || (int32_t)(now - aux1_last) > (int32_t)REPEAT_TICKS) {
+            aux1_down = now | 1u;
         }
         aux1_last = now;
     }
@@ -134,8 +128,14 @@ KEEP void panel_draw(uint32_t view) {
         SELECT_LED(VIEW_AUX2, 1);
     }
 #ifdef L6MAX_DIAG
-    if (diag_hook) SELECT_LED(VIEW_EFX, 1);
-    if (diag_aux1) SELECT_LED(VIEW_SUBMIX, 1);
-    if (diag_press) SELECT_LED(VIEW_PAN, 1);
+    /* Only the lights that carry the id stay on, so the reading is clear. */
+    static const uint32_t diag_views[6] = {DIAG_VIEWS};
+    for (uint32_t view = 0; view < 10u; view++) {
+        uint32_t on = 0;
+        for (uint32_t bit = 0; bit < 6u; bit++) {
+            if (diag_views[bit] == view && ((diag_id >> bit) & 1u)) on = 1;
+        }
+        SELECT_LED(view, on);
+    }
 #endif
 }

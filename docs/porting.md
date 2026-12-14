@@ -301,11 +301,17 @@ says. The hold on one button follows the user's suggestion of 14 December
 The fourth image reads them as the stock code does, and it still did nothing
 while the button was held.
 
-The diagnostic image lights three lights for what the mixer sends. EFX comes on
-when the key hook has run for a key event, SUBMIX when it has seen an AUX 1
-event, and PAN when it has seen the AUX 1 press. Both AUX lights come on when
-the pair is on. `python tools/firmware/build_l6max.py --diagnostic` writes it,
-and `tests/emulation/verify_hold.py --diagnostic` checks the lights.
+The diagnostic image shows the id of the last key event. The six lights with
+a name on the panel carry it in binary: LEVEL is 1, AUX 1 is 2, AUX 2 is 4,
+EFX is 8, SUBMIX is 16 and PAN is 32.
+`python tools/firmware/build_l6max.py --diagnostic` writes it, and
+`tests/emulation/verify_hold.py --diagnostic` checks the lights.
+
+The first diagnostic image lit EFX when the key hook had run for a key event,
+SUBMIX when it had seen an AUX 1 event and PAN when it had seen the press. On
+the mixer on 14 December 2026 only EFX came on. The key hook runs, and no
+AUX 1 event carries the id 13 that the stock key tables give it. The id is not
+known yet, and the second diagnostic image reads it out of the event.
 
 ### The stereo send is a third value
 

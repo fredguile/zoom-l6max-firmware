@@ -59,7 +59,7 @@ SYMBOLS = ('label_hook', 'sa_ramp_original', 'view_draw_original', 'key_original
            'sa_ramp', 'sa_mono_pan', 'sa_balance', 'sa_reset', 'startup_register', 'main_receive', 'key_hook',
            'panel_draw', 'aux_mode', 'sa_louder')
 # The diagnostic image has these three and the release image does not.
-DIAG_SYMBOLS = ('diag_hook', 'diag_aux1', 'diag_press')
+DIAG_SYMBOLS = ('diag_id',)
 
 # MAIN. kind branch: the site becomes a branch to the symbol, padded with a nop
 # when the site is longer than four bytes. kind call: the site is a call and
