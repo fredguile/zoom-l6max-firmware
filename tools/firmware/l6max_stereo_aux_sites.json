@@ -26,7 +26,7 @@
   {"name": "RESET1", "kind": "call", "l6": "0x8000ddd9", "l6max": null, "how": "no counterpart. The L6max's reset of all channels is 0x8002fa10 and its reset of one channel pair is 0x80004430"},
   {"name": "RESET2", "kind": "call", "l6": "0x8000e059", "l6max": null, "how": "no counterpart. The L6max's reset of all channels is 0x8002fa10 and its reset of one channel pair is 0x80004430"},
   {"name": "RECOMPUTE", "kind": "call", "l6": "0x8000c989", "l6max": "0x80010bf0", "how": "the same bulk recompute; it re-issues every gain for twelve lanes, through the ramp request when its argument is not 0 and directly when it is"},
-  {"name": "KEY", "kind": "call", "l6": "0x800085a9", "l6max": "0x80045490", "how": "the live key state, 1 while the key is held. It takes the panel key value, and the view keys are 0x15 to 0x1e"},
+  {"name": "KEY", "kind": "call", "l6": "0x800085a9", "l6max": "0x80045490", "how": "the live key state. It takes the panel key value, and the view keys are 0x15 to 0x1e. The L6max keeps AUX 1, AUX 2, EFX and SUBMIX inverted: 0 while the key is held and 1 when it is released. The other view keys are 1 while held. The panel handler at 0x8004c578 writes the state word, and the state dump at 0x8004c248 rewrites it from the panel's dump"},
   {"name": "SELECT_LED", "kind": "call", "l6": "0x80007669", "l6max": "0x8000c450", "how": "the select LED setter the view drawing at 0x80053c30 calls. It takes the LED index, which is the view number, and 1 for on"},
   {"name": "LOCK", "kind": "call", "l6": "0x80078011", "l6max": "0x80091048", "how": "the alignment tool lines it up; the RTOS lock"},
   {"name": "UNLOCK", "kind": "call", "l6": "0x80077a99", "l6max": "0x80090ad0", "how": "the same function; SAVE and the LED wrappers tail-call it"},
@@ -52,8 +52,8 @@
   {"name": "PAN", "l6max": "0x20016be0", "how": "C+0x110+8j: the left and right pan factors of lane j; the L6 keeps them at C+0xc0"},
   {"name": "LANES", "l6max": "12", "how": "the L6max has twelve input lanes and a row stride of 0x30 bytes, where the L6 has ten lanes and 0x28"},
   {"name": "GLOBAL_BLOCK", "l6max": "0x804601e0", "how": "CONFIG+0x25c: the start of the global settings block, where the L6 has CONFIG+0x308; the two spare bytes for the mode are not chosen yet"},
-  {"name": "KEY_AUX1", "l6max": "0x19", "how": "the panel key value of AUX 1; KEY(0x19) is 1 while it is held, and its state is bit 0 of the word at 0x8088355c"},
-  {"name": "KEY_AUX2", "l6max": "0x1a", "how": "the panel key value of AUX 2; its state is bit 1 of the same word, so the pair is adjacent bits of one word"},
+  {"name": "KEY_AUX1", "l6max": "0x19", "how": "the panel key value of AUX 1. KEY(0x19) is 0 while it is held and 1 when it is released, and its state is bit 0 of the word at 0x8088355c. Main's key events carry it as id 13, with the second word 1 for a press"},
+  {"name": "KEY_AUX2", "l6max": "0x1a", "how": "the panel key value of AUX 2. KEY(0x1a) is 0 while it is held and 1 when it is released, and its state is bit 1 of the same word. Main's key events carry it as id 14, with the second word 1 for a press"},
   {"name": "KEY_EFX", "l6max": "0x1b", "how": "the panel key value of EFX"},
   {"name": "KEY_PAN", "l6max": "0x1d", "how": "the panel key value of PAN"},
   {"name": "VIEW_AUX1", "l6max": "4", "how": "the view AUX 1 selects; the view number is also the LED index"},
@@ -61,6 +61,7 @@
   {"name": "VIEW_EFX", "l6max": "6", "how": "the view EFX selects"},
   {"name": "VIEW_PAN", "l6max": "8", "how": "the view PAN selects; the L6max has SUBMIX at 7, where the L6 has PAN"},
   {"name": "MODE_BYTES", "how": "not needed. The probe image showed on 14 December 2026 that two bytes at CONFIG+0xb1c do not come back after a power cycle, so the mode is a variable in the added code's globals and the mixer starts mono"},
-  {"name": "VIEW_DRAW", "l6max": "0x80053c30", "how": "the stock view drawing: it reads the selected view and lights that view's LED with SELECT_LED. The L6 has no hook here, because its LED show ends by itself. The L6max release replaces its first four bytes, so that in stereo both AUX lights are lit again after every redraw"}
+  {"name": "VIEW_DRAW", "l6max": "0x80053c30", "how": "the stock view drawing: it reads the selected view and lights that view's LED with SELECT_LED. The L6 has no hook here, because its LED show ends by itself. The L6max release replaces its first four bytes, so that in stereo the AUX 2 view is drawn as the AUX 1 view and both AUX lights are lit again after every redraw"},
+  {"name": "KEY_HANDLER", "l6max": "0x80036a40", "how": "Main's key handler, called for every key event with the five-word packet and a state pointer. The release replaces its first four bytes, so that in stereo a press of AUX 1 or AUX 2 turns the pair off before the stock handler shows that view"}
  ]
 }

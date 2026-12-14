@@ -56,8 +56,11 @@ Their addresses are L6 addresses.
    in the freed source span, two more loader records, and the checksum.
    Everything else stays stock.
 5. **Features.** Written. The stereo AUX send, the AUX 1 + AUX 2 hold, both
-   AUX lights lit in stereo and the linked AUX limiters are in the image.
-   None of it has been on the mixer.
+   AUX lights lit in stereo and the linked AUX limiters are in the image. The
+   first image ran on the mixer on 14 December 2026 and read the two AUX
+   buttons the wrong way round. The image built now fixes that and adds a
+   press of AUX 1 or AUX 2 to leave stereo and a stereo send of its own. It
+   has not been on the mixer.
 6. **Checks.** Started. `tests/emulation/verify_l6max.py` runs the loader's
    records, the patch sites and the Firmware page hook in an emulator. The
    checks for the stereo filter, the hold, the lights and the limiters are
@@ -103,10 +106,22 @@ gain goes through the filter.
 
 ### The panel keys and LEDs
 
-`KEY`, at 0x80045490, returns 1 while a key is held. It takes the panel key
-value, and the ten view keys are 0x15 to 0x1e. Main's key handler at
-0x80036a40 names each of them and draws the view it selects, which gives the
-mapping the switch needs.
+`KEY`, at 0x80045490, reads the live key state. It takes the panel key value,
+and the ten view keys are 0x15 to 0x1e. Main's key handler at 0x80036a40 names
+each of them and draws the view it selects, which gives the mapping the switch
+needs.
+
+The L6max keeps four of the view keys inverted in that state: AUX 1, AUX 2,
+EFX and SUBMIX read 0 while the button is held and 1 when it is released. The
+other view keys read 1 while held. The panel handler at 0x8004c578 writes the
+state word on every key message, and the state dump handler at 0x8004c248
+rewrites it from the panel's dump. The first release image read the state the
+L6 way round, so it saw both AUX buttons as held whenever they were released.
+That is why the mixer switched to stereo by itself about three seconds after
+start-up, and why a real hold did nothing.
+
+Main's key events carry the two AUX buttons as ids 13 and 14, and the second
+word of the event is 1 for a press and 0 for a release.
 
 | Key value | Button | View |
 |---|---|---|
@@ -204,7 +219,7 @@ has not been on the mixer.
 
 ### What changes in the package
 
-- Nine sites in MAIN become a branch or a call into the added code.
+- Ten sites in MAIN become a branch or a call into the added code.
 - The two AUX limiter detectors of the audio code call the added code's
   routines, and the audio code is stored packed. The stock decoder expands it
   to 0x20220000 at start-up, so the mixer runs the audio code with those two
@@ -225,6 +240,7 @@ has not been on the mixer.
 | after the idle task exists | 0x8008ecb8 | a call of `startup_register` |
 | Main's event receive | 0x8003633e | a call of `main_receive` |
 | the view drawing | 0x80053c30 | a branch to `panel_draw` |
+| Main's key handler | 0x80036a40 | a branch to `key_hook` |
 | the Firmware page's formatter call | 0x80039486 | a branch to `label_hook` |
 | AUX 1's limiter detector, in the audio code | 0x2022bd4a | a call of `sa_limit_a` |
 | AUX 2's limiter detector, in the audio code | 0x2022bfce | a call of `sa_limit_b` |
@@ -232,9 +248,9 @@ has not been on the mixer.
 | What | Address | Bytes |
 |---|---|---|
 | Packed audio code | 0x800f4a48 | 0xa676 |
-| Added code | 0x800ff100 | 0x40a |
-| Globals | 0x80100100 | 0x12c |
-| Packed added code | 0x8010022c | 0x368 |
+| Added code | 0x800ff100 | 0x5c8 |
+| Globals | 0x80100100 | 0x1a0 |
+| Packed added code | 0x801002a0 | 0x4b8 |
 
 The span ends at 0x80104e70, and the rest of it is 0xff. The added code is
 `src/l6max/hooks.S`, `src/l6max/stereo_aux.c` and `src/l6max/panel.c`.
@@ -253,39 +269,63 @@ check is 0x60 bytes where the L6's is 0x50. Lanes 0 to 3 are mono and the
 stereo pairs start at lane 4, so the mono pan hook refreshes lanes 0 to 3 and
 the balance hook maps channel c to lanes 4+2c and 5+2c.
 
-### The hold
+### The switch
 
 A task of its own reads the two buttons' live state every 25 ms. When both
-are held for 1.5 s, the task posts one private event to Main, which toggles
-the mode. The event has category 3, which Main's dispatcher does not handle.
-The task is created
-at 0x8008ecb8, where the stock code has just created its idle task and has
-not started the scheduler. It runs at priority 1, above the idle task and
-below every stock task, and its stack is 512 words. If the task cannot be
-created, nothing posts the event and the mixer stays stock mono.
+are held for 1.5 s, the task posts one private event to Main, which turns the
+pair on. The event has category 3, which Main's dispatcher does not handle.
+The task is created at 0x8008ecb8, where the stock code has just created its
+idle task and has not started the scheduler. It runs at priority 1, above the
+idle task and below every stock task, and its stack is 512 words. If the task
+cannot be created, nothing posts the event and the mixer stays stock mono.
 
-The hold is refused while a recording runs or is being finalized. Holds are
-ignored until one second after Main first received an event.
+While the pair is on, a press of AUX 1 or AUX 2 turns it off, and the stock
+key handler then shows the view of the button that was pressed. Main's key
+handler at 0x80036a40 is hooked for that. Only a press that follows a release
+counts, so a button still held from the hold that turned the pair on does not
+turn it off again.
+
+Both directions are refused while a recording runs or is being finalized.
+Holds are ignored until one second after Main first received an event.
+
+### The stereo send is a third value
+
+While the pair is on, the stock AUX 1 send slot holds the stereo send and the
+mono AUX 1 send is parked in the added code's globals. Leaving stereo puts
+the mono send back, so the two never mix. The AUX 2 send is not touched, so
+it is the mono value throughout and comes back with it. The first time the
+pair is turned on after a power cycle, the stereo send starts at the mono
+AUX 1 send. After that it keeps its own value until the power goes off.
+
+The view drawing function at 0x80053c30 is hooked. In stereo the AUX 2 view
+is drawn as the AUX 1 view, so the screen and the knob work on the one stereo
+send whichever AUX button was pressed last. That also makes the hold, which
+ends on the AUX 2 view, show the stereo send.
+
+The pre/post choice is still the stock AUX 1 one. It is not parked.
 
 ### The lights in stereo
 
 The requirement is that in stereo both AUX lights stay lit and do not blink.
 On the L6 the lights show the new mode for two seconds and then the stock
 view indication returns, and they blink when the mode is stereo. Here the
-view drawing function at 0x80053c30 is hooked instead. After every redraw it
-lights both AUX lights again, whichever view is drawn, so they stay on for as
-long as the mode is stereo. When the hold switches back to mono, the stock
-indication returns.
-
-That reading of the requirement costs one more patch site than the L6 has. A
-two-second confirmation instead would need no site there, and the change
-would be small.
+view drawing hook lights both AUX lights again after every redraw, whichever
+view is drawn, so they stay on for as long as the mode is stereo. When a
+press of AUX 1 or AUX 2 turns the pair off, the stock indication returns.
 
 ### The mode is not saved
 
 The mode is a word in the added code's globals, which the loader's record
 zeroes at start-up. The mixer starts mono at every power-on, and the hold
 turns stereo on until the power goes off.
+
+### The screen
+
+A message on the screen when the mode changes is not in the image. The
+display code has been read as far as the home page's text line, which the
+stock code draws through 0x80005da8, and the text itself comes from the
+page's state rather than from that call. Showing a message needs one more
+experiment on the mixer before it can be built.
 
 ## Bring-up functions
 

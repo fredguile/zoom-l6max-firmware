@@ -3,9 +3,10 @@
  * label_hook          the Firmware page's formatter call, 0x80039486
  * sa_ramp_original    the stock gain-ramp request, 0x80014000
  * view_draw_original  the stock view drawing, 0x80053c30
+ * key_original        Main's key handler, 0x80036a40
  * sa_limit_a, sa_limit_b  the two AUX limiter detectors of the audio code
  *
- * The first three replay the instructions their patch displaced and then
+ * The first four replay the instructions their patch displaced and then
  * leave through an absolute address, so the stock code runs as it did.
  */
     .syntax unified
@@ -70,6 +71,16 @@ view_draw_original:
     push    {r4, r5, r6, lr}
     mov     r4, r0
     JUMP 0x80053c35               /* 0x80053c34 with the Thumb bit */
+
+/* Main's key handler 0x80036a40 as it was: its displaced prologue, then the
+ * rest of it. Called by key_hook, which replaces its entry. */
+    .section .text.key_original, "axR", %progbits
+    .global key_original
+    .type key_original, %function
+    .thumb_func
+key_original:
+    push.w  {r4, r5, r6, r7, r8, sb, sl, lr}
+    JUMP 0x80036a45               /* 0x80036a44 with the Thumb bit */
 
 /* Linked AUX limiter detectors. The copied audio code's two AUX output
  * limiters each read their own side; the master pair's reads the louder of

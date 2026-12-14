@@ -181,19 +181,28 @@ python tools/firmware/build_l6max.py
 ```
 
 This writes `release/l6max/L6max.BIN`. It is the stock package with the
-stereo AUX send, its AUX 1 + AUX 2 switch and the linked AUX limiters.
+stereo AUX send, its switch and the linked AUX limiters.
 
-- **Mono.** The mixer starts here at every power-on. AUX 1 and AUX 2 are the
-  stock two sends.
+- **Mono at every power-on.** AUX 1 and AUX 2 are the stock two sends.
 - **Stereo.** Hold AUX 1 and AUX 2 together for 1.5 seconds. AUX 1 carries
   left and AUX 2 right. Each channel's AUX 1 send sets how loud it is in the
-  pair, and its pan places it. Both AUX lights stay lit in every view. The
-  mode is not saved, so a power cycle brings back mono.
+  pair, and its pan places it.
+- **Leaving stereo.** Press AUX 1 or AUX 2. The mixer goes back to the two
+  mono sends and shows the view of the button you pressed.
+- **The stereo send.** In stereo there is one send value, and it is a third
+  value. The mono AUX 1 and AUX 2 sends are kept and come back when you
+  leave. The first time you turn stereo on after a power cycle, the stereo
+  send starts at the mono AUX 1 send.
+- **Lights.** In stereo both AUX lights stay lit in every view. The AUX 2
+  view shows the stereo send.
 - **Limiters.** In stereo the two AUX limiters share one gain, so the image
   does not move when one side limits.
 
-The image has not been on the mixer, and the emulator checks for the filter,
-the hold, the lights and the limiters are not written yet.
+The first release image ran on the mixer on 14 December 2026. It read the two
+AUX buttons the wrong way round, so the mixer switched to stereo by itself
+about three seconds after start-up, and a real hold did nothing. The image
+built now fixes that. It has not been on the mixer, and the emulator checks
+for the filter, the hold, the lights and the limiters are not written yet.
 `tests/emulation/verify_l6max.py` checks the loader, the patch sites and the
 Firmware page, which shows "1.10c".
 

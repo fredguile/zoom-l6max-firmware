@@ -55,7 +55,7 @@ run. The probe is not needed for the plan.
 ## Build
 
 Done. `tools/firmware/build_l6max.py` assembles `release/l6max/L6max.BIN`. It
-patches the nine sites in MAIN and the two call sites in the audio code,
+patches the ten sites in MAIN and the two call sites in the audio code,
 places the added code in the freed audio source span, adds the two loader
 records, recomputes the checksum, and refuses any byte that changes outside
 the planned spans. `tests/emulation/verify_l6max.py` runs the loader's
@@ -65,13 +65,20 @@ records, the patch sites and the Firmware page hook in an emulator.
 
 ## Features
 
-Written, and not yet on the mixer.
+Written. The first image ran on the mixer on 14 December 2026, and the image
+built now has not.
 
-- The stereo AUX send, switched by AUX 1 and AUX 2 held together for 1.5 s.
-- In stereo, both AUX lights stay lit in every view and do not blink. The
-  view drawing function at 0x80053c30 is hooked for that.
+- The stereo AUX send. Holding AUX 1 and AUX 2 together for 1.5 s turns the
+  pair on. A press of AUX 1 or AUX 2 turns it off and shows that view.
+- The stereo send is a third value, set only while the pair is on. The mono
+  AUX 1 and AUX 2 sends are untouched and come back.
+- In stereo, both AUX lights stay lit in every view and do not blink, and the
+  AUX 2 view shows the stereo send. The view drawing function at 0x80053c30
+  is hooked for that.
 - The linked AUX limiters.
 - The mode is not saved. The mixer starts mono at every power-on.
+- A message on the screen when the mode changes is not built. It needs one
+  more experiment on the mixer.
 
 ## Checks
 

@@ -115,8 +115,8 @@ def check_sites(data, layout, code_start):
             raise SystemExit(f"{patch['name']}: the site at {site:#x} does not reach {patch['symbol']}")
         if len(raw) == 6 and (decoded[1].mnemonic, decoded[1].op_str) != ('nop', ''):
             raise SystemExit(f"{patch['name']}: the padding after the branch is not a nop")
-    for name in ('sa_ramp', 'sa_mono_pan', 'sa_balance', 'sa_reset', 'startup_register', 'main_receive', 'panel_draw',
-                 'label_hook'):
+    for name in ('sa_ramp', 'sa_mono_pan', 'sa_balance', 'sa_reset', 'startup_register', 'main_receive', 'key_hook',
+                 'panel_draw', 'label_hook'):
         if not code_start <= layout.names[name] & ~1 < code_start + len(layout.code):
             raise SystemExit(f'{name} is not inside the added code')
 

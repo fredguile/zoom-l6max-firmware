@@ -6,11 +6,14 @@
 #define SA_TOGGLE_EVENT 3u            /* an event category Main's dispatcher does not handle */
 #define SA_TOGGLE_MAGIC 0x4c364d58u   /* 'L6MX': the AUX 1 + AUX 2 hold */
 
+#define VIEW_AUX1 4u                  /* the view number is also the LED's index */
+#define VIEW_AUX2 5u
+
 extern volatile uint32_t aux_mode;    /* 0: the stock two mono sends, 1: the stereo pair */
 
 int stereo(void);
-void sa_toggle(void);
+void sa_enter(void);
+void sa_leave(void);
 int panel_recording(void);
 void panel_draw(uint32_t view);
-
 #endif

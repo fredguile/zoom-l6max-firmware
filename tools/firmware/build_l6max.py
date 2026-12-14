@@ -5,7 +5,7 @@
 
 What changes in the stock package:
 
-- Nine sites in MAIN become a branch or a call into the added code.
+- Ten sites in MAIN become a branch or a call into the added code.
 - The two AUX limiter detectors of the audio code call the added code's
   routines, and the audio code is stored packed. The stock decoder expands it
   to 0x20220000 at start-up, so the mixer runs the audio code with those two
@@ -54,10 +54,11 @@ CALLS = {0x8009211d: 'the Firmware page formatter',
 # The stock addresses the added code leaves through, with the Thumb bit.
 JUMPS = {0x8003948b: 'the Firmware page after its formatter call',
          0x80014005: 'the gain-ramp request after its prologue',
-         0x80053c35: 'the view drawing after its prologue'}
-SYMBOLS = ('label_hook', 'sa_ramp_original', 'view_draw_original', 'sa_limit_a', 'sa_limit_b', 'sa_ramp',
-           'sa_mono_pan', 'sa_balance', 'sa_reset', 'startup_register', 'main_receive', 'panel_draw',
-           'aux_mode', 'sa_louder')
+         0x80053c35: 'the view drawing after its prologue',
+         0x80036a45: "Main's key handler after its prologue"}
+SYMBOLS = ('label_hook', 'sa_ramp_original', 'view_draw_original', 'key_original', 'sa_limit_a', 'sa_limit_b',
+           'sa_ramp', 'sa_mono_pan', 'sa_balance', 'sa_reset', 'startup_register', 'main_receive', 'key_hook',
+           'panel_draw', 'aux_mode', 'sa_louder')
 
 # MAIN. kind branch: the site becomes a branch to the symbol, padded with a nop
 # when the site is longer than four bytes. kind call: the site is a call and
@@ -86,7 +87,10 @@ MAIN_SITES = (
          what="Main's one event receive call: the hold's event toggles the mode"),
     dict(name='view_draw', site=0x80053c30, original='70b50446', kind='branch', symbol='panel_draw',
          decode=['push {r4, r5, r6, lr}', 'mov r4, r0'],
-         what='the view drawing: in stereo both AUX lights are lit after it'),
+         what='the view drawing: in stereo the AUX 2 view is drawn as AUX 1 and both AUX lights are lit after it'),
+    dict(name='key', site=0x80036a40, original='2de9f047', kind='branch', symbol='key_hook',
+         decode=['push.w {r4, r5, r6, r7, r8, sb, sl, lr}'],
+         what="Main's key handler: in stereo a press of AUX 1 or AUX 2 turns the pair off"),
     dict(name='label', site=0x80039486, original='58f049fe', kind='branch', symbol='label_hook',
          decode=['bl #0x8009211c'],
          what='the Firmware page shows the version with the letter c'),
@@ -296,6 +300,7 @@ def check_code(code, a, names):
              ('movs', 'r3, #0'), ('strb', 'r3, [r1, r2]')], 0x8003948b)
     routine(code, a, names['sa_ramp_original'] & ~1, [('push', '{r4, lr}'), ('sub', 'sp, #0x10')], 0x80014005)
     routine(code, a, names['view_draw_original'] & ~1, [('push', '{r4, r5, r6, lr}'), ('mov', 'r4, r0')], 0x80053c35)
+    routine(code, a, names['key_original'] & ~1, [('push.w', '{r4, r5, r6, r7, r8, sb, sl, lr}')], 0x80036a45)
     mode, louder = names['aux_mode'], names['sa_louder']
     limiter(code, a, names['sa_limit_a'] & ~1, mode, louder,
             [('vldr', 's2, [r5, #0x100]'), ('vabs.f32', 's2, s2'), ('vmaxnm.f32', 's0, s0, s2'),
@@ -334,7 +339,8 @@ def check_code(code, a, names):
             registers[register] = (registers.get(register, 0) & 0xffff) | int(operand.lstrip('#'), 0) << 16
         elif i.mnemonic == 'mov' and known:
             registers[register] = registers[source]
-        elif i.mnemonic in ('add', 'add.w', 'addw', 'sub', 'sub.w', 'subw') and known and operand.count(',') == 1:
+        elif i.mnemonic in ('add', 'add.w', 'addw', 'sub', 'sub.w', 'subw') and known and '#' in operand \
+                and operand.count(',') == 1:
             amount = int(operand.split('#')[1], 0)
             registers[register] = registers[source] + (amount if i.mnemonic.startswith('add') else -amount)
         elif i.mnemonic in ('ldr', 'ldr.w') and operand.startswith('[pc, #'):
