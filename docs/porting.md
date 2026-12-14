@@ -72,7 +72,7 @@ on 14 December 2026.
 
 | Kind | Placed | Not placed |
 |---|---|---|
-| Patch sites in MAIN (12) | `sa_ramp` 0x80014000, `sa_mono_pan` 0x80004380, `sa_balance` 0x800040d8, `startup_init` 0x8007eeee, `startup_idle` 0x8008ecb8, `receive_1` 0x8003633e | `sa_reset1`, `sa_reset2`, `receive_2` to `receive_5` |
+| Patch sites in MAIN (12) | `sa_ramp` 0x80014000, `sa_mono_pan` 0x80004380, `sa_balance` 0x800040d8, `sa_reset1` 0x8002fbd8, `sa_reset2` 0x80004abe, `startup_init` 0x8007eeee, `startup_idle` 0x8008ecb8, `receive_1` 0x8003633e | `receive_2` to `receive_5`, which the one L6max receive call covers |
 | Stock functions (16) | `RECEIVE` 0x80027b30, `POST` 0x80028088, `SAVE` 0x8000c168, `UPDATE` 0x8005fec0, `MONO_PAN` 0x80012058, `BALANCE` 0x80011080, `RECOMPUTE` 0x80010bf0, `KEY` 0x80045490, `SELECT_LED` 0x8000c450, `LOCK` 0x80091048, `UNLOCK` 0x80090ad0, `ALLOC` 0x80085478, `CREATE` 0x80091360, `DELAY` 0x8008e770 | `RESET1`, `RESET2` |
 | Stock variables (10) | `TICKS` 0x8020ab4c, `REC_STATE` 0x8020a9ec, `RECORDER_BUSY` 0x8020a9f0, `CONFIG` 0x8045ff84, `VIEW` 0x80462d2c, `LED_LOCK` 0x8020a81c, `LED_BASE` 0x805db2e8, `CURRENT_TCB` 0x808a3af0, `AUX_GAINS` 0x2000e400, `PAN_FACTORS` 0x20016ad0 | none |
 | Audio sites (2) | `limiter_aux1` 0x2022bd4a, `limiter_aux2` 0x2022bfce | none |
@@ -92,18 +92,38 @@ The L6 patches two Editor reset veneers. They store the gain rows directly, so
 they go past the stereo filter. The L6max has no veneer of that shape. Its two
 reset paths are the reset of all channels at 0x8002fa10 and the reset of one
 channel pair at 0x80004430, and both end with a call to the bulk recompute
-with argument 0, which stores the gains directly. The port needs a hook that
-re-issues the gains through the filter after a reset. Where it goes is a
-choice for the build step, and the two candidates are the recompute calls at
-0x8002fbd8 and 0x80004abe.
+with argument 0, which stores the gains directly. The hook goes on those two
+calls, at 0x8002fbd8 and 0x80004abe. It makes the same call the stock code
+makes and then, in stereo, calls the recompute again with argument 1, so every
+gain goes through the filter.
 
-### The panel keys and LEDs differ
+### The panel keys and LEDs
 
-`KEY` on the L6max takes indices 0 to 0x1e, where the L6 takes 0 to 0x22. The
-indices of AUX 1, AUX 2, EFX and PAN have to be read from the L6max before the
-hold can be built. `SELECT_LED` on the L6max takes the LED index itself, where
-the L6 adds 0xc, and the L6max has ten view LEDs, 0 to 9, where the L6 has
-nine. Which of the ten are AUX 1 and AUX 2 has to be read from the L6max too.
+`KEY`, at 0x80045490, returns 1 while a key is held. It takes the panel key
+value, and the ten view keys are 0x15 to 0x1e. Main's key handler at
+0x80036a40 names each of them and draws the view it selects, which gives the
+mapping the switch needs.
+
+| Key value | Button | View |
+|---|---|---|
+| 0x15 | EQ HIGH | 0 |
+| 0x16 | EQ FREQ | 1 |
+| 0x17 | EQ MID | 2 |
+| 0x18 | EQ LOW | 3 |
+| 0x19 | AUX 1 | 4 |
+| 0x1a | AUX 2 | 5 |
+| 0x1b | EFX | 6 |
+| 0x1c | SUBMIX | 7 |
+| 0x1d | PAN | 8 |
+| 0x1e | LEVEL | 9 |
+
+AUX 1 and AUX 2 are bits 0 and 1 of one state word at 0x8088355c, so they are
+adjacent bits of one panel bank, as on the L6, where that made the pair
+reliable to hold.
+
+`SELECT_LED`, at 0x8000c450, takes the LED index and 1 for on. The index is the
+view number, so AUX 1 is 4 and AUX 2 is 5, the same numbers the L6 uses for
+them. EFX is 6 and PAN is 8, because the L6max has SUBMIX at 7.
 
 ### The mixer block is larger
 
@@ -121,8 +141,13 @@ is 0x20016ad0 on the L6max.
 | AUX 2 ramp state, lane j | B+0x603c+12j | B+0x7964+16j |
 | Pan factors, lane j | C+0xc0+8j | C+0x110+8j |
 
-The global settings block starts at CONFIG+0x25c, where the L6 has
-CONFIG+0x308. The two spare bytes that hold the mode have not been chosen yet.
+The saved settings block is CONFIG+0x25c, 0x9bc bytes, where the L6 has
+CONFIG+0x308, 0x488 bytes. The two bytes that hold the mode are not placed.
+The L6 keeps them in a gap of 16 bytes between two runs of settings, and the
+L6max has no such gap. Its first bytes are words and bytes that the settings
+accessors, a range check and the settings file load all touch. The last 257
+bytes of the block, CONFIG+0xb17 to CONFIG+0xc17, have no settings accessor and
+are zero in the flash dump, and nothing else is known about them yet.
 
 ### The limiters
 

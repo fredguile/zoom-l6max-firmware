@@ -33,16 +33,19 @@ it.
 
 `tools/firmware/l6max_stereo_aux_sites.json` holds the L6max address for each
 of the 40 sites, with how it was found. `docs/porting.md` has the map and the
-differences from the L6.
+differences from the L6. 34 of the 40 are placed. The four receive sites the
+L6max does not have are covered by its one receive call. The two reset
+functions have no L6max counterpart, because the L6max resets through its own
+two paths and the hooks go on the recompute calls at their ends.
 
-Four things are left.
+One thing is left.
 
-- The two reset sites. The L6max has no reset veneer of the L6's shape. Its
-  two reset paths end with a bulk recompute that stores the gains directly, so
-  the port needs a hook that re-issues the gains through the filter.
-- The panel key indices of AUX 1, AUX 2, EFX and PAN on the L6max.
-- Which of the L6max's ten view LEDs are AUX 1 and AUX 2.
-- Two spare bytes in the L6max's global settings block for the mode.
+- The two bytes that hold the mode. The L6max's saved settings block has no
+  gap like the L6's. Its last 257 bytes have no settings accessor and are zero
+  in the flash dump, and nothing else is known about them. A check on the
+  mixer is needed before the mode is stored there. The check is a small image
+  that writes a pattern to two of those bytes, saves, and shows them on the
+  Firmware page. After a power cycle the page shows whether they survived.
 
 ## Build
 
