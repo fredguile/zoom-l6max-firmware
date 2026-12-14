@@ -157,11 +157,11 @@ Only the first look after a power cycle answers the question. The probe writes
 the two bytes on every look where they are missing, so a second look in the
 same boot shows 1.10d whatever the flash holds.
 
-The check ran on 14 December 2026 and the first look after the power cycle
-showed 1.10c. That does not settle it, because the power cycle may have come
-before the save was written. The stereo AUX mode is not persisted. The mixer
-starts mono at every power-on, and the AUX 1 + AUX 2 hold turns stereo on
-until the power goes off.
+The check ran on 14 December 2026. On every run the first look after a power
+cycle showed 1.10c and the second look in the same boot showed 1.10d, so the
+settings did not carry the two bytes back. The stereo AUX mode is not
+persisted. The mixer starts mono at every power-on, and the AUX 1 + AUX 2 hold
+turns stereo on until the power goes off.
 
 `tests/emulation/verify_probe.py` runs the loader's records and the page call
 in an emulator, with the save request replaced by a stub that counts the

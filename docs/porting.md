@@ -149,14 +149,14 @@ accessors, a range check and the settings file load all touch. The last 257
 bytes of the block, CONFIG+0xb17 to CONFIG+0xc17, have no settings accessor and
 are zero in the flash dump, and nothing else is known about them yet.
 
-The probe image ran on the mixer on 14 December 2026 and did not settle it.
+The probe image ran on the mixer on 14 December 2026.
 `tools/firmware/build_probe.py` makes an image whose Firmware page writes a5 5a
 to CONFIG+0xb1c and CONFIG+0xb1d, asks for a settings save and shows the letter
-c. The first look after a power cycle showed c, so at that moment the two bytes
-had not come back. A later look in the same boot showed d, which the probe
-produces on its own, because it writes the bytes on every look where they are
-missing. Only the first look after a power cycle answers the question, and the
-first power cycle may have come before the save was written.
+c. On every run the first look after a power cycle showed c and the second look
+in the same boot showed d. The probe writes the bytes on every look where they
+are missing, so the second look shows d whatever the flash holds, and only the
+first look answers the question. The settings did not carry the two bytes back
+in any run, although a save had been asked for before each power cycle.
 
 The mode is not persisted. The user decided that on 14 December 2026. It is a
 variable in the added code's globals, which the loader's record zeroes at

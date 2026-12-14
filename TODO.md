@@ -43,11 +43,11 @@ Nothing is left. The mode is not persisted. The user decided that on
 loader's record zeroes at start-up, so the mixer starts mono at every power-on
 and the switch turns stereo on until the power goes off.
 
-The probe image ran on the mixer the same day and did not settle whether the
-settings could have held the mode. The first look after a power cycle showed
-c, and a later look in the same boot showed d, which the probe produces on its
-own because it writes the bytes on every look where they are missing. A clean
-run is one power cycle and one look. It is not needed for the plan.
+The probe image ran on the mixer the same day. On every run the first look
+after a power cycle showed c and the second look in the same boot showed d,
+which the probe produces on its own because it writes the bytes on every look
+where they are missing. The settings did not carry the two bytes back in any
+run. The probe is not needed for the plan.
 
 ## Build
 
