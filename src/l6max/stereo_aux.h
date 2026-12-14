@@ -8,6 +8,9 @@
 
 #define VIEW_AUX1 4u                  /* the view number is also the LED's index */
 #define VIEW_AUX2 5u
+#define VIEW_EFX 6u
+#define VIEW_SUBMIX 7u
+#define VIEW_PAN 8u
 
 extern volatile uint32_t aux_mode;    /* 0: the stock two mono sends, 1: the stereo pair */
 

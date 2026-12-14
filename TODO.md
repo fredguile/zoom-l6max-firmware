@@ -65,8 +65,11 @@ records, the patch sites and the Firmware page hook in an emulator.
 
 ## Features
 
-Written. Three images ran on the mixer on 14 December 2026 and none of them
-could see a hold. The image built now has not been on the mixer.
+Written. Four images ran on the mixer on 14 December 2026 and none of them
+turned the pair on from a hold. The fourth reads the press the way the stock
+code reads it, and the emulator checks the added code against the stock key
+handler. The diagnostic image lights EFX, SUBMIX and PAN for what the mixer
+sends, and it has not been on the mixer.
 
 - The stereo AUX send. Holding AUX 1 for 1.5 s turns the pair on, and
   holding it again turns it off.

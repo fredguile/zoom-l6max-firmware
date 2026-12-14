@@ -56,12 +56,13 @@ Their addresses are L6 addresses.
    in the freed source span, two more loader records, and the checksum.
    Everything else stays stock.
 5. **Features.** Written. The stereo AUX send, the AUX 1 hold, both AUX
-   lights lit in stereo and the linked AUX limiters are in the image. Three
-   images ran on the mixer on 14 December 2026 and none of them could see a
-   hold. The first two read it from the key state word. The third timed it
-   from the moment AUX 1 was let go. The image built now times it from the
-   press, the way the stock code reads the same event. It has not been on the
-   mixer.
+   lights lit in stereo and the linked AUX limiters are in the image. Four
+   images ran on the mixer on 14 December 2026 and none of them turned the
+   pair on from a hold. The first two read the hold from the key state word.
+   The third timed it from the moment AUX 1 was let go. The fourth timed it
+   from the press, the way the stock code reads the same event, and it still
+   did nothing while the button was held. The diagnostic image shows what the
+   mixer sends.
 6. **Checks.** Started. `tests/emulation/verify_l6max.py` runs the loader's
    records, the patch sites and the Firmware page hook in an emulator.
    `tests/emulation/verify_hold.py` runs the stock key handler and the stock
@@ -297,7 +298,14 @@ The first two images used a hold of AUX 1 and AUX 2 read from the key state
 word. That word is not usable on the mixer, as the section on the panel keys
 says. The hold on one button follows the user's suggestion of 14 December
 2026. The third image read the press and release events the wrong way round.
-The image built now reads them as the stock code does.
+The fourth image reads them as the stock code does, and it still did nothing
+while the button was held.
+
+The diagnostic image lights three lights for what the mixer sends. EFX comes on
+when the key hook has run for a key event, SUBMIX when it has seen an AUX 1
+event, and PAN when it has seen the AUX 1 press. Both AUX lights come on when
+the pair is on. `python tools/firmware/build_l6max.py --diagnostic` writes it,
+and `tests/emulation/verify_hold.py --diagnostic` checks the lights.
 
 ### The stereo send is a third value
 

@@ -198,16 +198,37 @@ stereo AUX send, its switch and the linked AUX limiters.
 - **Limiters.** In stereo the two AUX limiters share one gain, so the image
   does not move when one side limits.
 
-Three release images ran on the mixer on 14 December 2026 and none of them
-could see a hold. The first two read it from the key state word, which reads
-1 for both AUX buttons whatever they do. The third timed the hold from the
-moment AUX 1 was let go instead of the moment it went down. The image built
-now times it from the press, the way the stock code reads the same event. It
-has not been on the mixer.
+Four release images ran on the mixer on 14 December 2026 and none of them
+turned the pair on from a hold. The first two read the hold from the key state
+word, which reads 1 for both AUX buttons whatever they do. The third timed it
+from the moment AUX 1 was let go instead of the moment it went down. The
+fourth timed it from the press, the way the stock code reads the same event,
+and it still did nothing while the button was held. The diagnostic image
+below shows what the mixer tells the added code.
 `tests/emulation/verify_l6max.py` checks the loader, the patch sites and the
 Firmware page, which shows "1.10c". `tests/emulation/verify_hold.py` checks
 the hold against the stock key code. The emulator checks for the filter, the
 lights and the limiters are not written yet.
+
+## Diagnostic image
+
+```sh
+python tools/firmware/build_l6max.py --diagnostic
+```
+
+This writes `release/l6max/L6max-diag.BIN`. It is the release image with three
+lights that show what the mixer told the added code. Copy it to the card as
+`L6max.BIN` and update with PLAY/STOP held at power-on.
+
+- **EFX.** The key hook has run for a key event.
+- **SUBMIX.** The key hook has seen an AUX 1 event.
+- **PAN.** The key hook has seen the AUX 1 press.
+- **Both AUX lights.** The pair is on.
+
+A light stays on once it has been seen. After the update, press nothing and
+look: no light should be on. Then hold AUX 1 and look again. The view the
+mixer shows lights its own light, so look from a view that is not EFX, SUBMIX
+or PAN.
 
 ## Versioning
 

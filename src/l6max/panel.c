@@ -38,6 +38,15 @@ KEEP volatile uint32_t aux1_down;    /* the tick of the AUX 1 press, 0 while the
 static uint32_t aux1_last;           /* the tick of the last AUX 1 event, in Main */
 static uint32_t armed, fired, blocked, last_mode, last_down;   /* blocked: the hold that switched must be let go first */
 
+#ifdef L6MAX_DIAG
+/* The diagnostic image's lights. The release image has none of this.
+ *   EFX     the key hook has run for a key event
+ *   SUBMIX  the key hook has seen an AUX 1 event
+ *   PAN     the key hook has seen the AUX 1 press
+ * The AUX lights are the stock ones: in stereo both are on. */
+KEEP volatile uint32_t diag_hook, diag_aux1, diag_press;
+#endif
+
 int panel_recording(void) { return REC_STATE == 1u || RECORDER_BUSY; }
 
 /* The poll task. */
@@ -91,12 +100,23 @@ KEEP int32_t main_receive(uint32_t *packet) {
  * a release message that went missing does not leave the button down for
  * good. */
 KEEP void key_hook(uint32_t *packet, uint32_t *state) {
+#ifdef L6MAX_DIAG
+    diag_hook = 1;
+#endif
     if (packet[0] == 0 && packet[2] == ID_AUX1) {
+#ifdef L6MAX_DIAG
+        diag_aux1 = 1;
+#endif
         uint32_t now = TICKS;
         if (packet[1]) {
             aux1_down = 0;
-        } else if (!aux1_down || (int32_t)(now - aux1_last) > (int32_t)REPEAT_TICKS) {
-            aux1_down = now | 1u;
+        } else {
+#ifdef L6MAX_DIAG
+            diag_press = 1;
+#endif
+            if (!aux1_down || (int32_t)(now - aux1_last) > (int32_t)REPEAT_TICKS) {
+                aux1_down = now | 1u;
+            }
         }
         aux1_last = now;
     }
@@ -113,4 +133,9 @@ KEEP void panel_draw(uint32_t view) {
         SELECT_LED(VIEW_AUX1, 1);
         SELECT_LED(VIEW_AUX2, 1);
     }
+#ifdef L6MAX_DIAG
+    if (diag_hook) SELECT_LED(VIEW_EFX, 1);
+    if (diag_aux1) SELECT_LED(VIEW_SUBMIX, 1);
+    if (diag_press) SELECT_LED(VIEW_PAN, 1);
+#endif
 }

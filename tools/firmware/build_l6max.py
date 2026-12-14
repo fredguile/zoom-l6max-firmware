@@ -58,6 +58,8 @@ JUMPS = {0x8003948b: 'the Firmware page after its formatter call',
 SYMBOLS = ('label_hook', 'sa_ramp_original', 'view_draw_original', 'key_original', 'sa_limit_a', 'sa_limit_b',
            'sa_ramp', 'sa_mono_pan', 'sa_balance', 'sa_reset', 'startup_register', 'main_receive', 'key_hook',
            'panel_draw', 'aux_mode', 'sa_louder')
+# The diagnostic image has these three and the release image does not.
+DIAG_SYMBOLS = ('diag_hook', 'diag_aux1', 'diag_press')
 
 # MAIN. kind branch: the site becomes a branch to the symbol, padded with a nop
 # when the site is longer than four bytes. kind call: the site is a call and
@@ -213,7 +215,7 @@ def audio_patch(audio, spec, target, code_start):
     return patch
 
 
-def compile_code(code_start):
+def compile_code(code_start, diagnostic=False):
     """Assemble and link the added code at its place; return its bytes, its globals and its symbols."""
     globals_origin = code_start + CODE_ROOM
     env = dict(os.environ)
@@ -227,7 +229,8 @@ def compile_code(code_start):
                         '-mcpu=cortex_m7+fp_armv8d16sp', '-mfpu=fpv5-d16', '-mfloat-abi=hard', '-Os', '-g',
                         '-ffreestanding', '-fno-builtin', '-fno-stack-protector', '-nostdlib', '-Wall', '-Wextra',
                         '-Werror', '-ffunction-sections', '-fdata-sections', f'-Wl,-T,{script}',
-                        '-Wl,-e,label_hook', '-Wl,--gc-sections', *SOURCES, '-o', str(ELF.relative_to(image.ROOT))],
+                        '-Wl,-e,label_hook', '-Wl,--gc-sections', *(['-DL6MAX_DIAG'] if diagnostic else []),
+                        *SOURCES, '-o', str(ELF.relative_to(image.ROOT))],
                        cwd=image.ROOT, env=env, check=True)
     with ELF.open('rb') as f:
         elf = ELFFile(f)
@@ -244,6 +247,7 @@ def compile_code(code_start):
         sizes = {s.name: s['st_size'] for s in symbols.iter_symbols() if s.name}
         entry = elf.header['e_entry']
     missing = [name for name in SYMBOLS if name not in names]
+    missing += [name for name in DIAG_SYMBOLS if diagnostic and name not in names]
     if missing:
         raise SystemExit(f'the added code has no {", ".join(missing)}')
     if entry & ~1 != code_start or names['label_hook'] & ~1 != code_start:
@@ -373,10 +377,10 @@ def interior_branches(stock, patches):
     return found
 
 
-def plan(stock):
+def plan(stock, diagnostic=False):
     """Everything the image holds in the span the audio copy leaves free, and every patch."""
     code_start = CODE_START
-    code, globals_start, globals_size, names = compile_code(code_start)
+    code, globals_start, globals_size, names = compile_code(code_start, diagnostic)
     audio = bytearray(image.audio_code(stock))
     audio_patches = []
     for spec in AUDIO_SITES:
@@ -409,7 +413,7 @@ def plan(stock):
                   main_patches, audio_patches)
 
 
-def build():
+def build(diagnostic=False):
     stock = image.load()
     data = bytearray(stock)
     off = image.offset_of
@@ -422,7 +426,7 @@ def build():
     for index, (source, _, _, helper) in enumerate(image.scatter_records(data)):
         if index != 4 and helper != image.ZERO and image.AUDIO_SOURCE <= source < image.AUDIO_SOURCE + image.AUDIO_LENGTH:
             raise SystemExit(f'loader record {index} reads from the span the added code takes')
-    layout = plan(stock)
+    layout = plan(stock, diagnostic)
     code_start = CODE_START
 
     span = bytearray(b'\xff') * image.AUDIO_LENGTH
@@ -460,14 +464,17 @@ def build():
 
 
 def main():
-    stock, data, changed, layout, spans = build()
+    diagnostic = '--diagnostic' in sys.argv[1:]
+    stock, data, changed, layout, spans = build(diagnostic)
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / 'L6max.BIN').write_bytes(data)
+    name = 'L6max-diag.BIN' if diagnostic else 'L6max.BIN'
+    (OUT / name).write_bytes(data)
     code_start = CODE_START
     manifest = dict(
         what="stock L6max v1.10 with the stereo AUX send, its AUX 1 hold and the linked AUX limiters: "
              "the mixer starts mono, the hold turns the stereo pair on until the power goes off, and in stereo "
              "both AUX lights stay lit",
+        diagnostic=diagnostic,
         stock_sha256=hashlib.sha256(stock).hexdigest(),
         image_sha256=hashlib.sha256(data).hexdigest(),
         bytes=len(data),
@@ -477,7 +484,7 @@ def main():
             globals=dict(address=f'{layout.globals_start:#x}', bytes=layout.globals_size),
             packed_code=dict(address=f'{layout.packed_code_start:#x}', bytes=len(layout.packed_code)),
             span=dict(address=f'{image.AUDIO_SOURCE:#x}', bytes=image.AUDIO_LENGTH, fill='0xff'),
-            symbols={name: f'{layout.names[name]:#x}' for name in SYMBOLS}),
+            symbols={name: f'{layout.names[name]:#x}' for name in SYMBOLS + (DIAG_SYMBOLS if diagnostic else ())}),
         loader_records=[
             dict(slot=4, what='the audio code, now a decode record', helper=f'{image.DECODE:#x}'),
             dict(slot=11, what='the added code', source=f'{layout.packed_code_start:#x}',
@@ -496,8 +503,9 @@ def main():
         changed_spans=[dict(what=what, offset=f'{start:#x}', bytes=size) for what, start, size in spans],
         changed_bytes=len(changed),
         restore='copy the stock L6max.bin to the card as L6max.BIN and update with PLAY/STOP held at power-on')
-    (OUT / 'manifest.json').write_text(json.dumps(manifest, indent=1) + '\n')
-    print(f'wrote {(OUT / "L6max.BIN").relative_to(image.ROOT)}  sha256 {manifest["image_sha256"]}')
+    manifest_name = 'manifest-diag.json' if diagnostic else 'manifest.json'
+    (OUT / manifest_name).write_text(json.dumps(manifest, indent=1) + '\n')
+    print(f'wrote {(OUT / name).relative_to(image.ROOT)}  sha256 {manifest["image_sha256"]}')
     for row in manifest['changed_spans']:
         print(f'  {row["what"]:18s} {row["offset"]}  {row["bytes"]} bytes')
     print(f'  {len(changed)} bytes differ from stock')

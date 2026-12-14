@@ -247,15 +247,50 @@ def check_image(data, stock, layout):
     print('image: a press starts the hold, a release ends it, 1.5 s posts one event, and the event toggles the mode')
 
 
+def check_diagnostic(data, layout):
+    """The diagnostic image's lights: the hook, the AUX 1 event, the press, and the drawing."""
+    uc = machine(data)
+    run = Run(uc)
+    names = layout.names
+    code_start = build_l6max.CODE_START
+    uc.reg_write(UC_ARM_REG_SP, STACK)
+    uc.reg_write(UC_ARM_REG_R4, TABLE + 16 * 11)
+    uc.reg_write(UC_ARM_REG_R5, TABLE + 16 * 13)
+    uc.reg_write(UC_ARM_REG_LR, LOOP_EXIT | 1)
+    uc.emu_start(LOOP | 1, LOOP_EXIT, count=20_000_000)
+    if bytes(uc.mem_read(code_start, len(layout.code))) != layout.code:
+        raise SystemExit('the loader did not put the added code at its place')
+    uc.hook_add(UC_HOOK_CODE, returns(0), begin=names['key_original'] & ~1, end=names['key_original'] & ~1)
+    uc.hook_add(UC_HOOK_CODE, returns(0), begin=names['view_draw_original'] & ~1,
+                end=names['view_draw_original'] & ~1)
+
+    uc.mem_write(PACKET, struct.pack('<5I', *PRESS))
+    run(names['key_hook'] & ~1, (PACKET, STATE))
+    if not word(uc, names['diag_hook']) or not word(uc, names['diag_aux1']) or not word(uc, names['diag_press']):
+        raise SystemExit('the diagnostic image did not note the AUX 1 press')
+
+    lights = []
+    uc.hook_add(UC_HOOK_CODE, note, begin=SELECT_LED, end=SELECT_LED, user_data=lights)
+    run(names['panel_draw'] & ~1, (9,))
+    if [call[:2] for call in lights] != [[6, 1], [7, 1], [8, 1]]:
+        raise SystemExit(f'the diagnostic image lights {lights}, not EFX, SUBMIX and PAN')
+    print('diagnostic: the press lights EFX, SUBMIX and PAN')
+
+
 def main():
-    path = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'release/l6max/L6max.BIN'
+    diagnostic = '--diagnostic' in sys.argv[1:]
+    arguments = [a for a in sys.argv[1:] if not a.startswith('--')]
+    name = 'L6max-diag.BIN' if diagnostic else 'L6max.BIN'
+    path = Path(arguments[0]) if arguments else ROOT / 'release/l6max' / name
     data = path.read_bytes()
     stock = image.load()
     if image.stored_checksum(data) != image.checksum(data):
         raise SystemExit(f'{path}: the checksum does not match')
-    layout = build_l6max.plan(stock)
+    layout = build_l6max.plan(stock, diagnostic)
     check_stock(stock)
     check_image(data, stock, layout)
+    if diagnostic:
+        check_diagnostic(data, layout)
 
 
 if __name__ == '__main__':

@@ -154,12 +154,15 @@ def scenario(data, stock, layout, code_start):
 
 
 def main():
-    path = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'release/l6max/L6max.BIN'
+    diagnostic = '--diagnostic' in sys.argv[1:]
+    arguments = [a for a in sys.argv[1:] if not a.startswith('--')]
+    name = 'L6max-diag.BIN' if diagnostic else 'L6max.BIN'
+    path = Path(arguments[0]) if arguments else ROOT / 'release/l6max' / name
     data = path.read_bytes()
     stock = image.load()
     if image.stored_checksum(data) != image.checksum(data):
         raise SystemExit(f'{path}: the checksum does not match')
-    layout = build_l6max.plan(stock)
+    layout = build_l6max.plan(stock, diagnostic)
     code_start = build_l6max.CODE_START
     check_sites(data, layout, code_start)
     label, attempt = scenario(data, stock, layout, code_start)
