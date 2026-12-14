@@ -190,9 +190,9 @@ stereo AUX send, its switch and the linked AUX limiters.
 - **Leaving stereo.** Hold AUX 1 for 1.5 seconds again. The mixer goes back
   to the two mono sends.
 - **The stereo send.** In stereo there is one send value, and it is a third
-  value. The mono AUX 1 and AUX 2 sends are kept and come back when you
-  leave. The first time you turn stereo on after a power cycle, the stereo
-  send starts at the mono AUX 1 send.
+  value. It starts at zero every time you turn stereo on, so it never reads
+  as the mono AUX 1 send. The mono AUX 1 and AUX 2 sends are kept and come
+  back when you leave.
 - **Lights.** In stereo both AUX lights stay lit in every view. The AUX 2
   view shows the stereo send.
 - **Limiters.** In stereo the two AUX limiters share one gain, so the image

@@ -40,6 +40,7 @@ LOOP_EXIT = 0x8000091a         # where the loop falls through when it is done
 TABLE = image.SCATTER_TABLE
 TICKS = 0x8020ab4c             # the 1 ms tick
 RECEIVE = 0x80027b30           # Main's event receive
+C = 0x20016ad0                 # the mixer's channel block in RAM
 POST = 0x80028088              # Main's event post
 RECOMPUTE = 0x80010bf0         # every gain again
 SELECT_LED = 0x8000c450        # the view's light
@@ -195,6 +196,9 @@ def check_image(data, stock, layout):
     def mode():
         return word(uc, names['aux_mode'])
 
+    def sends():
+        return [struct.unpack('<f', bytes(uc.mem_read(C + 0x170 + 8 * j, 4)))[0] for j in range(12)]
+
     def down():
         return word(uc, names['aux1_down'])
 
@@ -221,9 +225,14 @@ def check_image(data, stock, layout):
     if len(originals) != 2:
         raise SystemExit('the stock key handler did not run for the release')
     uc.mem_write(VIEW, bytes([4]))            # the AUX 1 view is on screen
+    for j in range(12):
+        uc.mem_write(C + 0x170 + 8 * j, struct.pack('<f', 0.25 + j / 100))
+    mono = sends()
     receive(TOGGLE, 11_000 + HOLD_TICKS + 600)
     if mode() != 1 or [call[0] for call in drawn] != [4]:
         raise SystemExit(f'Main did not turn the pair on: mode {mode()}, drawn {drawn}')
+    if sends() != [0.0] * 12:
+        raise SystemExit(f'the stereo send did not start at zero: {sends()}')
 
     # A press that is let go before 1.5 s does nothing.
     hook(PRESS, 13_000)
@@ -242,7 +251,10 @@ def check_image(data, stock, layout):
     receive(TOGGLE, 15_000 + HOLD_TICKS + 300)
     if mode() != 0 or [call[0] for call in drawn] != [4, 4]:
         raise SystemExit(f'the second hold did not turn the pair off: mode {mode()}, drawn {drawn}')
+    if sends() != mono:
+        raise SystemExit(f'the mono AUX 1 sends did not come back: {sends()}')
     print('image: a press starts the hold, a release ends it, 1.5 s posts one event, and the event toggles the mode')
+    print('image: the stereo send starts at zero and the mono AUX 1 sends come back')
 
 
 def check_diagnostic(data, layout):

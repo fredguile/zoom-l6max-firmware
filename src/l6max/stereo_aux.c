@@ -11,8 +11,9 @@
  *
  * The stereo send amount is a third value. While the pair is on, the stock
  * AUX 1 send slot holds it and the mono AUX 1 send is parked here; leaving
- * stereo puts the mono send back. The AUX 2 send is not touched, so it is the
- * mono value and comes back with it.
+ * stereo puts the mono send back. The stereo send starts at zero every time
+ * the pair is turned on, so it never reads as the mono AUX 1 send. The AUX 2
+ * send is not touched, so it is the mono value and comes back with it.
  *
  * The mode is not saved. It is a word in the added code's globals, which the
  * loader zeroes at start-up, so the mixer starts mono at every power-on.
@@ -39,8 +40,6 @@ extern Ramp sa_ramp_original;   /* the stock request 0x80014000, its displaced p
 KEEP volatile uint32_t aux_mode;
 KEEP uint32_t sa_switches, sa_refused;
 KEEP float sa_mono_send[LANES];     /* the AUX 1 sends, parked while the pair is on */
-KEEP float sa_stereo_send[LANES];   /* the stereo send, set only while the pair is on */
-KEEP uint32_t sa_stereo_set;        /* 0 until the stereo send has had a value */
 
 int stereo(void) { return aux_mode != 0; }
 
@@ -89,16 +88,16 @@ KEEP void sa_reset(void) {
 
 /* On Main, from the receive hook, when the AUX 1 hold has posted its event.
  * Refused while any recording runs or is being finalized. The stock
- * AUX 1 send slot takes the stereo send, the view goes to AUX 1 so that the
- * screen and the knob work on the stereo send, and both AUX lights come on. */
+ * AUX 1 send slot takes the stereo send, which starts at zero, so it does
+ * not read as the mono AUX 1 send. The mono AUX 1 sends are parked and come
+ * back when the pair is turned off. The view goes to AUX 1 so that the screen
+ * and the knob work on the stereo send, and both AUX lights come on. */
 KEEP void sa_enter(void) {
     if (panel_recording()) { sa_refused++; return; }
     for (uint32_t j = 0; j < LANES; j++) {
         sa_mono_send[j] = SEND1(j);
-        if (!sa_stereo_set) sa_stereo_send[j] = sa_mono_send[j];   /* the first time, start from AUX 1 */
-        SEND1(j) = sa_stereo_send[j];
+        SEND1(j) = 0.0f;
     }
-    sa_stereo_set = 1;
     aux_mode = 1;
     if (VIEW == VIEW_AUX2) VIEW = VIEW_AUX1;
     RECOMPUTE(1);   /* every gain again, through the filter, as 16 ms ramps */
@@ -108,12 +107,12 @@ KEEP void sa_enter(void) {
 
 /* On Main, from the receive hook, when the hold has posted its event while
  * the pair is on. Refused while any recording runs or is being finalized. The
- * stereo send is kept for the next time, the mono AUX 1 send goes back, and
- * the screen is drawn again with it. */
+ * mono AUX 1 sends go back, so the screen shows the mono send again, and the
+ * stereo send is dropped: the next time the pair is turned on it starts at
+ * zero. */
 KEEP void sa_leave(void) {
     if (panel_recording()) { sa_refused++; return; }
     for (uint32_t j = 0; j < LANES; j++) {
-        sa_stereo_send[j] = SEND1(j);
         SEND1(j) = sa_mono_send[j];
     }
     aux_mode = 0;
