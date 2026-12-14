@@ -73,9 +73,13 @@ fifth image uses that id and has not been on the mixer.
 
 - The stereo AUX send. Holding AUX 1 for 1.5 s turns the pair on, and
   holding it again turns it off.
-- The stereo send is a third value, set only while the pair is on. It starts
-  at zero every time the pair is turned on, so it never reads as the mono
-  AUX 1 send. The mono AUX 1 and AUX 2 sends are untouched and come back.
+- The stereo send is a third value, set only while the pair is on. The mono
+  AUX 1 and AUX 2 sends are untouched and come back. The stereo send starts
+  at the mono AUX 1 send the first time, so it reads as the mono send. The
+  knob keeps its own position for the send of a track, so setting the send
+  values to zero alone would leave the knob where it was and the send would
+  jump back on the first turn. Resetting the knob state would mean touching
+  every track, and the side effects of that have not been measured.
 - In stereo, both AUX lights stay lit in every view and do not blink, and the
   AUX 2 view shows the stereo send. The view drawing function at 0x80053c30
   is hooked for that.

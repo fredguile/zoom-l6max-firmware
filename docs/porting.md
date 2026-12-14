@@ -329,13 +329,18 @@ known yet, and the second diagnostic image reads it out of the event.
 While the pair is on, the stock AUX 1 send slot holds the stereo send and the
 mono AUX 1 send is parked in the added code's globals. Leaving stereo puts
 the mono send back, so the two never mix. The AUX 2 send is not touched, so
-it is the mono value throughout and comes back with it.
+it is the mono value throughout and comes back with it. The first time the
+pair is turned on after a power cycle, the stereo send starts at the mono
+AUX 1 send. After that it keeps its own value until the power goes off.
 
-The stereo send starts at zero every time the pair is turned on. It used to
-start at the mono AUX 1 send, which the user found confusing on 14 December
-2026: the stereo send read as the mono AUX 1 send. The stereo send is dropped
-when the pair is turned off, so the next time the pair is turned on it starts
-at zero again.
+The user found on 14 December 2026 that this reads confusingly: with the AUX
+1 send at 0.25, the stereo send reads 0.25 as well. Setting the send values
+to zero instead does not help on its own. The knob keeps its own position for
+the send of a track, so a send that was set to zero behind the knob's back
+jumps back to that position on the first turn. Resetting the knob state would
+mean touching the state of every track, which has side effects that have not
+been measured. The stereo send therefore starts at the mono AUX 1 send, and
+the caveat is recorded here.
 
 The view drawing function at 0x80053c30 is hooked. In stereo the AUX 2 view
 is drawn as the AUX 1 view, so the screen and the knob work on the one stereo

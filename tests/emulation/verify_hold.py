@@ -231,8 +231,8 @@ def check_image(data, stock, layout):
     receive(TOGGLE, 11_000 + HOLD_TICKS + 600)
     if mode() != 1 or [call[0] for call in drawn] != [4]:
         raise SystemExit(f'Main did not turn the pair on: mode {mode()}, drawn {drawn}')
-    if sends() != [0.0] * 12:
-        raise SystemExit(f'the stereo send did not start at zero: {sends()}')
+    if sends() != mono:
+        raise SystemExit(f'the stereo send did not start at the mono AUX 1 send: {sends()}')
 
     # A press that is let go before 1.5 s does nothing.
     hook(PRESS, 13_000)
@@ -254,7 +254,7 @@ def check_image(data, stock, layout):
     if sends() != mono:
         raise SystemExit(f'the mono AUX 1 sends did not come back: {sends()}')
     print('image: a press starts the hold, a release ends it, 1.5 s posts one event, and the event toggles the mode')
-    print('image: the stereo send starts at zero and the mono AUX 1 sends come back')
+    print('image: the stereo send starts at the mono AUX 1 send and the mono sends come back')
 
 
 def check_diagnostic(data, layout):
