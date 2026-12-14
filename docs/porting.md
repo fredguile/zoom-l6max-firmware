@@ -56,16 +56,19 @@ Their addresses are L6 addresses.
    in the freed source span, two more loader records, and the checksum.
    Everything else stays stock.
 5. **Features.** Written. The stereo AUX send, the AUX 1 hold, both AUX
-   lights lit in stereo and the linked AUX limiters are in the image. Two
-   images ran on the mixer on 14 December 2026 and could not see a hold,
-   because they read it from the key state word. The image built now times
-   the hold from the button's press and release events. It has not been on
-   the mixer.
+   lights lit in stereo and the linked AUX limiters are in the image. Three
+   images ran on the mixer on 14 December 2026 and none of them could see a
+   hold. The first two read it from the key state word. The third timed it
+   from the moment AUX 1 was let go. The image built now times it from the
+   press, the way the stock code reads the same event. It has not been on the
+   mixer.
 6. **Checks.** Started. `tests/emulation/verify_l6max.py` runs the loader's
-   records, the patch sites and the Firmware page hook in an emulator. The
-   checks for the stereo filter, the hold, the lights and the limiters are
-   still to write, and the browser patcher still needs a recipe for
-   `L6max.BIN`.
+   records, the patch sites and the Firmware page hook in an emulator.
+   `tests/emulation/verify_hold.py` runs the stock key handler and the stock
+   view switch on the two AUX 1 events, then the image's hold from the key
+   hook to the mode. The checks for the stereo filter, the lights and the
+   limiters are still to write, and the browser patcher still needs a recipe
+   for `L6max.BIN`.
 
 ## Address map
 
@@ -120,8 +123,23 @@ and never switched again. The second image treated 0 as held, so it never
 switched at all. The hold is therefore timed from the button's own press and
 release events, which the stock code already uses to switch views.
 
-Main's key events carry AUX 1 as id 13, and the second word of the event is 1
-for a press and 0 for a release.
+Main's key events carry AUX 1 as id 13. The panel handler at 0x8004c578 makes
+the event from the panel's message. It takes the category, the key id and two
+zero words from the table at 0x800c4a0c, and writes the second word itself.
+The table marks AUX 1, AUX 2, EFX and SUBMIX as inverted keys, and for them
+the second word is 0 for the panel's 0x90 message and 1 for its 0x91 message.
+
+The key handler turns that second word into the key's state. The function at
+0x80028020 reads the table at 0x80028034, which holds 1, 0, 2, 3, 4, 5, so a
+second word of 0 gives 1 and a second word of 1 gives 0. The handler passes
+the result to the view switch at 0x800550c8. The view switch stores it as the
+key's state and reports 1 as a press and 0 as a release. In these events the
+second word is therefore 0 for a press and 1 for a release.
+
+The third image had that the wrong way round, so it timed the hold from the
+release and never turned the pair on while the button was down.
+`tests/emulation/verify_hold.py` runs the stock handler and the stock view
+switch on both events, so the reading is checked against the stock code.
 
 AUX 1 and AUX 2 are bits 0 and 1 of one state word at 0x8088355c, so they are
 adjacent bits of one panel bank, as on the L6, where that made the pair
@@ -278,7 +296,8 @@ Holds are ignored until one second after Main first received an event.
 The first two images used a hold of AUX 1 and AUX 2 read from the key state
 word. That word is not usable on the mixer, as the section on the panel keys
 says. The hold on one button follows the user's suggestion of 14 December
-2026.
+2026. The third image read the press and release events the wrong way round.
+The image built now reads them as the stock code does.
 
 ### The stereo send is a third value
 
@@ -291,8 +310,7 @@ AUX 1 send. After that it keeps its own value until the power goes off.
 
 The view drawing function at 0x80053c30 is hooked. In stereo the AUX 2 view
 is drawn as the AUX 1 view, so the screen and the knob work on the one stereo
-send whichever AUX button was pressed last. That also makes the hold, which
-ends on the AUX 2 view, show the stereo send.
+send whichever AUX button was pressed last.
 
 The pre/post choice is still the stock AUX 1 one. It is not parked.
 

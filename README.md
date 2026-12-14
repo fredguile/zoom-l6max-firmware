@@ -198,14 +198,16 @@ stereo AUX send, its switch and the linked AUX limiters.
 - **Limiters.** In stereo the two AUX limiters share one gain, so the image
   does not move when one side limits.
 
-Two release images ran on the mixer on 14 December 2026 and could not see a
-hold. They read it from the key state word, which reads 1 for both AUX
-buttons whatever they do. The image built now times the hold from the
-button's own press and release events. It has not been on the mixer, and the
-emulator checks for the filter, the hold, the lights and the limiters are not
-written yet.
+Three release images ran on the mixer on 14 December 2026 and none of them
+could see a hold. The first two read it from the key state word, which reads
+1 for both AUX buttons whatever they do. The third timed the hold from the
+moment AUX 1 was let go instead of the moment it went down. The image built
+now times it from the press, the way the stock code reads the same event. It
+has not been on the mixer.
 `tests/emulation/verify_l6max.py` checks the loader, the patch sites and the
-Firmware page, which shows "1.10c".
+Firmware page, which shows "1.10c". `tests/emulation/verify_hold.py` checks
+the hold against the stock key code. The emulator checks for the filter, the
+lights and the limiters are not written yet.
 
 ## Versioning
 

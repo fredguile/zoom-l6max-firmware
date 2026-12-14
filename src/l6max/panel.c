@@ -8,7 +8,8 @@
  * The hold is not read from the key state word. On the mixer that word reads
  * 1 for AUX 1 and AUX 2 whatever the buttons do, so the first two images could
  * not see a hold. The press and release events are the ones the stock code
- * already uses to switch views.
+ * already uses to switch views. In those events the second word is 0 for a
+ * press and 1 for a release.
  *
  * While the mode is stereo both AUX lights stay lit and do not blink, and the
  * AUX 2 view is drawn as the AUX 1 view, so that the screen and the knob work
@@ -18,7 +19,7 @@
 #include "stock.h"
 #include "stereo_aux.h"
 
-#define ID_AUX1 13u            /* AUX 1 in Main's key events; the second word is 1 for a press and 0 for a release */
+#define ID_AUX1 13u            /* AUX 1 in Main's key events; the second word is 0 for a press and 1 for a release */
 #define HOLD_TICKS 1500u       /* the button held this long switches the mode, once per hold */
 #define ARM_TICKS 1000u        /* holds count from this long after Main first received an event */
 #define REPEAT_TICKS 1000u     /* a press message this long after the last event starts a new hold */
@@ -92,7 +93,7 @@ KEEP int32_t main_receive(uint32_t *packet) {
 KEEP void key_hook(uint32_t *packet, uint32_t *state) {
     if (packet[0] == 0 && packet[2] == ID_AUX1) {
         uint32_t now = TICKS;
-        if (!packet[1]) {
+        if (packet[1]) {
             aux1_down = 0;
         } else if (!aux1_down || (int32_t)(now - aux1_last) > (int32_t)REPEAT_TICKS) {
             aux1_down = now | 1u;

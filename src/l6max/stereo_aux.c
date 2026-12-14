@@ -87,8 +87,8 @@ KEEP void sa_reset(void) {
     if (stereo()) RECOMPUTE(1);
 }
 
-/* On Main, from the receive hook, when the AUX 1 + AUX 2 hold has posted its
- * event. Refused while any recording runs or is being finalized. The stock
+/* On Main, from the receive hook, when the AUX 1 hold has posted its event.
+ * Refused while any recording runs or is being finalized. The stock
  * AUX 1 send slot takes the stereo send, the view goes to AUX 1 so that the
  * screen and the knob work on the stereo send, and both AUX lights come on. */
 KEEP void sa_enter(void) {

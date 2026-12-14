@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The release image: the stereo AUX send, its AUX 1 + AUX 2 switch and the linked AUX limiters.
+"""The release image: the stereo AUX send, its AUX 1 hold and the linked AUX limiters.
 
   python tools/firmware/build_l6max.py
 
@@ -465,7 +465,7 @@ def main():
     (OUT / 'L6max.BIN').write_bytes(data)
     code_start = CODE_START
     manifest = dict(
-        what="stock L6max v1.10 with the stereo AUX send, its AUX 1 + AUX 2 switch and the linked AUX limiters: "
+        what="stock L6max v1.10 with the stereo AUX send, its AUX 1 hold and the linked AUX limiters: "
              "the mixer starts mono, the hold turns the stereo pair on until the power goes off, and in stereo "
              "both AUX lights stay lit",
         stock_sha256=hashlib.sha256(stock).hexdigest(),

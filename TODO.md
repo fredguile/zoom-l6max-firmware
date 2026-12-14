@@ -65,8 +65,8 @@ records, the patch sites and the Firmware page hook in an emulator.
 
 ## Features
 
-Written. The first image ran on the mixer on 14 December 2026, and the image
-built now has not.
+Written. Three images ran on the mixer on 14 December 2026 and none of them
+could see a hold. The image built now has not been on the mixer.
 
 - The stereo AUX send. Holding AUX 1 for 1.5 s turns the pair on, and
   holding it again turns it off.
@@ -84,8 +84,11 @@ built now has not.
 
 - `tests/emulation/verify_l6max.py` checks the loader, the patch sites and
   the Firmware page.
-- Still to write: the emulator checks for the stereo filter, the hold, the
-  lights, the limiters and a long run.
+- `tests/emulation/verify_hold.py` checks the hold. It runs the stock key
+  handler and the stock view switch on the two AUX 1 events, then the image's
+  key hook, poll task and receive hook.
+- Still to write: the emulator checks for the stereo filter, the lights, the
+  limiters and a long run.
 - The browser patcher page, which is still the L6 page.
 - The host helpers in `tools/device/`, for a computer that can see the mixer
   over USB.
