@@ -150,14 +150,18 @@ page shows the letter d, because the two bytes came back from the flash.
 
 To run the check, copy the file to the card as `L6max.BIN`, update with
 PLAY/STOP held at power-on, and open **System**, then **Firmware**. The page
-shows 1.10c. Power the mixer off and on again, and open the page once more. A
-1.10d would mean the two bytes are saved and loaded with the rest of the
-settings.
+shows 1.10c. Power the mixer off and on again, and open the page once. A
+1.10d means the two bytes are saved and loaded with the rest of the settings.
 
-The check ran on 14 December 2026 and the page showed 1.10c again, so the two
-bytes do not come back after a power cycle. The stereo AUX mode is therefore
-not persisted. The mixer starts mono at every power-on, and the AUX 1 + AUX 2
-hold turns stereo on until the power goes off.
+Only the first look after a power cycle answers the question. The probe writes
+the two bytes on every look where they are missing, so a second look in the
+same boot shows 1.10d whatever the flash holds.
+
+The check ran on 14 December 2026 and the first look after the power cycle
+showed 1.10c. That does not settle it, because the power cycle may have come
+before the save was written. The stereo AUX mode is not persisted. The mixer
+starts mono at every power-on, and the AUX 1 + AUX 2 hold turns stereo on
+until the power goes off.
 
 `tests/emulation/verify_probe.py` runs the loader's records and the page call
 in an emulator, with the save request replaced by a stub that counts the

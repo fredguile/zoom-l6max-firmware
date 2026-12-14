@@ -149,13 +149,19 @@ accessors, a range check and the settings file load all touch. The last 257
 bytes of the block, CONFIG+0xb17 to CONFIG+0xc17, have no settings accessor and
 are zero in the flash dump, and nothing else is known about them yet.
 
-The probe image settled that on the mixer on 14 December 2026.
+The probe image ran on the mixer on 14 December 2026 and did not settle it.
 `tools/firmware/build_probe.py` makes an image whose Firmware page writes a5 5a
 to CONFIG+0xb1c and CONFIG+0xb1d, asks for a settings save and shows the letter
-c. After a power cycle the page showed c again, so the two bytes do not come
-back. The mode is therefore a variable in the added code's globals, which the
-loader's record zeroes at start-up, and the mixer starts mono at every power-on.
-The switch turns stereo on until the power goes off.
+c. The first look after a power cycle showed c, so at that moment the two bytes
+had not come back. A later look in the same boot showed d, which the probe
+produces on its own, because it writes the bytes on every look where they are
+missing. Only the first look after a power cycle answers the question, and the
+first power cycle may have come before the save was written.
+
+The mode is not persisted. The user decided that on 14 December 2026. It is a
+variable in the added code's globals, which the loader's record zeroes at
+start-up, so the mixer starts mono at every power-on and the switch turns
+stereo on until the power goes off.
 
 ### The limiters
 

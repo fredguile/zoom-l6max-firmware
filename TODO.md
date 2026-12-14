@@ -38,11 +38,16 @@ L6max does not have are covered by its one receive call. The two reset
 functions have no L6max counterpart, because the L6max resets through its own
 two paths and the hooks go on the recompute calls at their ends.
 
-Nothing is left. The probe image ran on the mixer on 14 December 2026 and
-showed that two bytes written at CONFIG+0xb1c do not come back after a power
-cycle. The mode is not persisted. It is a variable in the added code's globals,
-which the loader's record zeroes at start-up, so the mixer starts mono at every
-power-on and the switch turns stereo on until the power goes off.
+Nothing is left. The mode is not persisted. The user decided that on
+14 December 2026. It is a variable in the added code's globals, which the
+loader's record zeroes at start-up, so the mixer starts mono at every power-on
+and the switch turns stereo on until the power goes off.
+
+The probe image ran on the mixer the same day and did not settle whether the
+settings could have held the mode. The first look after a power cycle showed
+c, and a later look in the same boot showed d, which the probe produces on its
+own because it writes the bytes on every look where they are missing. A clean
+run is one power cycle and one look. It is not needed for the plan.
 
 ## Build
 
