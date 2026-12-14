@@ -55,12 +55,12 @@ Their addresses are L6 addresses.
    patched sites in MAIN, the two call sites in the audio code, the added code
    in the freed source span, two more loader records, and the checksum.
    Everything else stays stock.
-5. **Features.** Written. The stereo AUX send, the AUX 1 + AUX 2 hold, both
-   AUX lights lit in stereo and the linked AUX limiters are in the image. The
-   first image ran on the mixer on 14 December 2026 and read the two AUX
-   buttons the wrong way round. The image built now fixes that and adds a
-   press of AUX 1 or AUX 2 to leave stereo and a stereo send of its own. It
-   has not been on the mixer.
+5. **Features.** Written. The stereo AUX send, the AUX 1 hold, both AUX
+   lights lit in stereo and the linked AUX limiters are in the image. Two
+   images ran on the mixer on 14 December 2026 and could not see a hold,
+   because they read it from the key state word. The image built now times
+   the hold from the button's press and release events. It has not been on
+   the mixer.
 6. **Checks.** Started. `tests/emulation/verify_l6max.py` runs the loader's
    records, the patch sites and the Firmware page hook in an emulator. The
    checks for the stereo filter, the hold, the lights and the limiters are
@@ -111,30 +111,17 @@ and the ten view keys are 0x15 to 0x1e. Main's key handler at 0x80036a40 names
 each of them and draws the view it selects, which gives the mapping the switch
 needs.
 
-The L6max keeps four of the view keys inverted in that state: AUX 1, AUX 2,
-EFX and SUBMIX read 0 while the button is held and 1 when it is released. The
-other view keys read 1 while held. The panel handler at 0x8004c578 writes the
-state word on every key message, and the state dump handler at 0x8004c248
-rewrites it from the panel's dump. The first release image read the state the
-L6 way round, so it saw both AUX buttons as held whenever they were released.
-That is why the mixer switched to stereo by itself about three seconds after
-start-up, and why a real hold did nothing.
+The key state word is not a usable held state on the mixer. The panel handler
+at 0x8004c578 writes it on every key message, and the state dump handler at
+0x8004c248 rewrites it from the panel's dump. On the mixer the word reads 1
+for AUX 1 and AUX 2 whatever the buttons do. The first image treated 1 as
+held, so it switched to stereo by itself about three seconds after start-up
+and never switched again. The second image treated 0 as held, so it never
+switched at all. The hold is therefore timed from the button's own press and
+release events, which the stock code already uses to switch views.
 
-Main's key events carry the two AUX buttons as ids 13 and 14, and the second
-word of the event is 1 for a press and 0 for a release.
-
-| Key value | Button | View |
-|---|---|---|
-| 0x15 | EQ HIGH | 0 |
-| 0x16 | EQ FREQ | 1 |
-| 0x17 | EQ MID | 2 |
-| 0x18 | EQ LOW | 3 |
-| 0x19 | AUX 1 | 4 |
-| 0x1a | AUX 2 | 5 |
-| 0x1b | EFX | 6 |
-| 0x1c | SUBMIX | 7 |
-| 0x1d | PAN | 8 |
-| 0x1e | LEVEL | 9 |
+Main's key events carry AUX 1 as id 13, and the second word of the event is 1
+for a press and 0 for a release.
 
 AUX 1 and AUX 2 are bits 0 and 1 of one state word at 0x8088355c, so they are
 adjacent bits of one panel bank, as on the L6, where that made the pair
@@ -248,9 +235,9 @@ has not been on the mixer.
 | What | Address | Bytes |
 |---|---|---|
 | Packed audio code | 0x800f4a48 | 0xa676 |
-| Added code | 0x800ff100 | 0x5c8 |
-| Globals | 0x80100100 | 0x1a0 |
-| Packed added code | 0x801002a0 | 0x4b8 |
+| Added code | 0x800ff100 | 0x540 |
+| Globals | 0x80100100 | 0x194 |
+| Packed added code | 0x80100294 | 0x473 |
 
 The span ends at 0x80104e70, and the rest of it is 0xff. The added code is
 `src/l6max/hooks.S`, `src/l6max/stereo_aux.c` and `src/l6max/panel.c`.
@@ -271,22 +258,26 @@ the balance hook maps channel c to lanes 4+2c and 5+2c.
 
 ### The switch
 
-A task of its own reads the two buttons' live state every 25 ms. When both
-are held for 1.5 s, the task posts one private event to Main, which turns the
-pair on. The event has category 3, which Main's dispatcher does not handle.
+Holding AUX 1 for 1.5 s turns the pair on, and holding it again turns it off.
+Main's key handler at 0x80036a40 is hooked. It notes the tick of the AUX 1
+press and clears it on the release, and a task of our own posts one private
+event to Main when the hold is long enough. The event has category 3, which
+Main's dispatcher does not handle. A press message that arrives more than a
+second after the last event starts a new hold, so a release message that went
+missing does not leave the button down for good.
+
 The task is created at 0x8008ecb8, where the stock code has just created its
 idle task and has not started the scheduler. It runs at priority 1, above the
 idle task and below every stock task, and its stack is 512 words. If the task
 cannot be created, nothing posts the event and the mixer stays stock mono.
 
-While the pair is on, a press of AUX 1 or AUX 2 turns it off, and the stock
-key handler then shows the view of the button that was pressed. Main's key
-handler at 0x80036a40 is hooked for that. Only a press that follows a release
-counts, so a button still held from the hold that turned the pair on does not
-turn it off again.
-
 Both directions are refused while a recording runs or is being finalized.
 Holds are ignored until one second after Main first received an event.
+
+The first two images used a hold of AUX 1 and AUX 2 read from the key state
+word. That word is not usable on the mixer, as the section on the panel keys
+says. The hold on one button follows the user's suggestion of 14 December
+2026.
 
 ### The stereo send is a third value
 
@@ -310,8 +301,8 @@ The requirement is that in stereo both AUX lights stay lit and do not blink.
 On the L6 the lights show the new mode for two seconds and then the stock
 view indication returns, and they blink when the mode is stereo. Here the
 view drawing hook lights both AUX lights again after every redraw, whichever
-view is drawn, so they stay on for as long as the mode is stereo. When a
-press of AUX 1 or AUX 2 turns the pair off, the stock indication returns.
+view is drawn, so they stay on for as long as the mode is stereo. When the
+hold turns the pair off, the stock indication returns.
 
 ### The mode is not saved
 

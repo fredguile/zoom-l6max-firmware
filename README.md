@@ -184,11 +184,11 @@ This writes `release/l6max/L6max.BIN`. It is the stock package with the
 stereo AUX send, its switch and the linked AUX limiters.
 
 - **Mono at every power-on.** AUX 1 and AUX 2 are the stock two sends.
-- **Stereo.** Hold AUX 1 and AUX 2 together for 1.5 seconds. AUX 1 carries
-  left and AUX 2 right. Each channel's AUX 1 send sets how loud it is in the
-  pair, and its pan places it.
-- **Leaving stereo.** Press AUX 1 or AUX 2. The mixer goes back to the two
-  mono sends and shows the view of the button you pressed.
+- **Stereo.** Hold AUX 1 for 1.5 seconds. AUX 1 carries left and AUX 2
+  right. Each channel's AUX 1 send sets how loud it is in the pair, and its
+  pan places it.
+- **Leaving stereo.** Hold AUX 1 for 1.5 seconds again. The mixer goes back
+  to the two mono sends.
 - **The stereo send.** In stereo there is one send value, and it is a third
   value. The mono AUX 1 and AUX 2 sends are kept and come back when you
   leave. The first time you turn stereo on after a power cycle, the stereo
@@ -198,11 +198,12 @@ stereo AUX send, its switch and the linked AUX limiters.
 - **Limiters.** In stereo the two AUX limiters share one gain, so the image
   does not move when one side limits.
 
-The first release image ran on the mixer on 14 December 2026. It read the two
-AUX buttons the wrong way round, so the mixer switched to stereo by itself
-about three seconds after start-up, and a real hold did nothing. The image
-built now fixes that. It has not been on the mixer, and the emulator checks
-for the filter, the hold, the lights and the limiters are not written yet.
+Two release images ran on the mixer on 14 December 2026 and could not see a
+hold. They read it from the key state word, which reads 1 for both AUX
+buttons whatever they do. The image built now times the hold from the
+button's own press and release events. It has not been on the mixer, and the
+emulator checks for the filter, the hold, the lights and the limiters are not
+written yet.
 `tests/emulation/verify_l6max.py` checks the loader, the patch sites and the
 Firmware page, which shows "1.10c".
 

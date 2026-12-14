@@ -68,8 +68,8 @@ records, the patch sites and the Firmware page hook in an emulator.
 Written. The first image ran on the mixer on 14 December 2026, and the image
 built now has not.
 
-- The stereo AUX send. Holding AUX 1 and AUX 2 together for 1.5 s turns the
-  pair on. A press of AUX 1 or AUX 2 turns it off and shows that view.
+- The stereo AUX send. Holding AUX 1 for 1.5 s turns the pair on, and
+  holding it again turns it off.
 - The stereo send is a third value, set only while the pair is on. The mono
   AUX 1 and AUX 2 sends are untouched and come back.
 - In stereo, both AUX lights stay lit in every view and do not blink, and the

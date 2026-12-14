@@ -1,7 +1,7 @@
 /* Stereo AUX send for the L6max: AUX 1 carries left and AUX 2 right.
  *
- * Holding AUX 1 + AUX 2 for 1.5 s turns the pair on (panel.c). While it is on,
- * a press of AUX 1 or AUX 2 turns it off again and shows that view.
+ * Holding AUX 1 for 1.5 s turns the pair on, and holding it again turns it
+ * off (panel.c).
  *
  * In stereo each input lane j feeds the pair with the gain the stock code
  * computes for its AUX 1 send (send amount, pre/post, and level and mute when
@@ -106,10 +106,10 @@ KEEP void sa_enter(void) {
     sa_switches++;
 }
 
-/* On Main, from the key hook, when AUX 1 or AUX 2 is pressed while the pair
- * is on. Refused while any recording runs or is being finalized. The stereo
- * send is kept for the next time and the mono AUX 1 send goes back. The key
- * handler then shows the view of the button that was pressed. */
+/* On Main, from the receive hook, when the hold has posted its event while
+ * the pair is on. Refused while any recording runs or is being finalized. The
+ * stereo send is kept for the next time, the mono AUX 1 send goes back, and
+ * the screen is drawn again with it. */
 KEEP void sa_leave(void) {
     if (panel_recording()) { sa_refused++; return; }
     for (uint32_t j = 0; j < LANES; j++) {
@@ -118,5 +118,6 @@ KEEP void sa_leave(void) {
     }
     aux_mode = 0;
     RECOMPUTE(1);
+    panel_draw(VIEW);
     sa_switches++;
 }

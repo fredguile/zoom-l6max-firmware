@@ -23,7 +23,6 @@
 #define MONO_PAN   ((void (*)(uint32_t, uint32_t, uint32_t, uint32_t))0x80012059u)
 #define BALANCE    ((void (*)(uint32_t, uint32_t, uint32_t, uint32_t))0x80011081u)
 #define RECOMPUTE  ((void (*)(uint32_t))0x80010bf1u)                      /* every gain again, ramped when the argument is not 0 */
-#define KEY        ((uint32_t (*)(uint32_t))0x80045491u)                  /* 1 while the key is held */
 #define SELECT_LED ((void (*)(uint32_t, uint32_t))0x8000c451u)            /* the view number, 1 for on */
 #define CREATE     ((int32_t (*)(void (*)(void *), const char *, uint32_t, void *, uint32_t, void **))0x80091361u)
 #define DELAY      ((void (*)(uint32_t))0x8008e771u)                      /* milliseconds */
