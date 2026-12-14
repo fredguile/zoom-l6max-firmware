@@ -125,6 +125,12 @@ reliable to hold.
 view number, so AUX 1 is 4 and AUX 2 is 5, the same numbers the L6 uses for
 them. EFX is 6 and PAN is 8, because the L6max has SUBMIX at 7.
 
+The mixer confirmed the panel behaviour on 14 December 2026, on the stock
+firmware. Pressing AUX 1 lit exactly the AUX 1 LED, and pressing AUX 2 lit
+exactly the AUX 2 LED. Holding AUX 1 and pressing AUX 2 switched the view to
+AUX 2 and did nothing else. Holding both for more than two seconds did nothing,
+so the hold the switch uses is free, as it is on the L6.
+
 ### The mixer block is larger
 
 The L6max has twelve input lanes where the L6 has ten, and its rows are 0x30

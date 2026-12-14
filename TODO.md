@@ -38,7 +38,10 @@ L6max does not have are covered by its one receive call. The two reset
 functions have no L6max counterpart, because the L6max resets through its own
 two paths and the hooks go on the recompute calls at their ends.
 
-Nothing is left. The mode is not persisted. The user decided that on
+Nothing is left. The mixer confirmed the panel behaviour on 14 December 2026.
+Pressing AUX 1 lit exactly the AUX 1 LED, pressing AUX 2 lit exactly the AUX 2
+LED, the pair switched the view to AUX 2, and holding both for more than two
+seconds did nothing. The mode is not persisted. The user decided that on
 14 December 2026. It is a variable in the added code's globals, which the
 loader's record zeroes at start-up, so the mixer starts mono at every power-on
 and the switch turns stereo on until the power goes off.
