@@ -35,6 +35,9 @@ to the card. The stock firmware went back with PLAY/STOP held at power-on.
 - `tools/firmware/build_backup.py` makes the image that writes the mixer's
   flash to the card, from `src/l6max/label_hook.S` and `src/l6max/backup.c`.
 - `tests/emulation/verify_backup.py` checks that image in an emulator.
+- `tools/firmware/build_probe.py` makes the image that shows whether two bytes
+  of the saved settings survive a power cycle, from `src/l6max/probe.S`.
+- `tests/emulation/verify_probe.py` checks that image in an emulator.
 - `patcher/` is still the L6 page and its recipes.
 
 ## Setup
@@ -127,6 +130,38 @@ fails.
 
 This image ran on the mixer on 13 December 2026. It wrote the dump that
 `docs/flash-dump.md` describes.
+
+## Mode-bytes probe image
+
+```sh
+python tools/firmware/build_probe.py
+```
+
+This writes `release/probe/L6max.BIN`. It is the stock package with one added
+routine, one more loader record, the table's end pointer moved by one record,
+the call at 0x80039486 turned into a branch to the routine, and the checksum.
+89 bytes differ from stock.
+
+The routine reads the two bytes at CONFIG+0xb1c and CONFIG+0xb1d, which are in
+the last part of the saved settings block and have no settings accessor. If
+they do not hold a5 5a, it writes a5 5a, asks for a settings save, and the
+Firmware page shows the version with the letter c. If they do hold a5 5a, the
+page shows the letter d, because the two bytes came back from the flash.
+
+To run the check, copy the file to the card as `L6max.BIN`, update with
+PLAY/STOP held at power-on, and open **System**, then **Firmware**. The page
+shows 1.10c. Power the mixer off and on again, and open the page once more. A
+1.10d means the two bytes are saved and loaded with the rest of the settings,
+so the stereo AUX mode can be kept there. A 1.10c means they are not, and the
+mode needs another place or no persistence at all.
+
+The two bytes stay at a5 5a in the mixer's settings after the check. A factory
+reset clears them.
+
+`tests/emulation/verify_probe.py` runs the loader's records and the page call
+in an emulator, with the save request replaced by a stub that counts the
+calls. It checks that the first call writes the two bytes, asks for one save
+and leaves "1.10c", and that the second call finds them and leaves "1.10d".
 
 ## Versioning
 

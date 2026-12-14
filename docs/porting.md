@@ -149,6 +149,11 @@ accessors, a range check and the settings file load all touch. The last 257
 bytes of the block, CONFIG+0xb17 to CONFIG+0xc17, have no settings accessor and
 are zero in the flash dump, and nothing else is known about them yet.
 
+The probe image settles that on the mixer. `tools/firmware/build_probe.py`
+makes an image whose Firmware page writes a5 5a to CONFIG+0xb1c and
+CONFIG+0xb1d, asks for a settings save and shows the letter c. After a power
+cycle the page shows d if the two bytes came back from the flash.
+
 ### The limiters
 
 The L6max audio code has two AUX detector loops, at 0x2022bd4a and

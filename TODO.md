@@ -42,10 +42,12 @@ One thing is left.
 
 - The two bytes that hold the mode. The L6max's saved settings block has no
   gap like the L6's. Its last 257 bytes have no settings accessor and are zero
-  in the flash dump, and nothing else is known about them. A check on the
-  mixer is needed before the mode is stored there. The check is a small image
-  that writes a pattern to two of those bytes, saves, and shows them on the
-  Firmware page. After a power cycle the page shows whether they survived.
+  in the flash dump, and nothing else is known about them. The probe image
+  settles it on the mixer. `tools/firmware/build_probe.py` makes an image
+  that writes a5 5a to the two bytes at CONFIG+0xb1c and CONFIG+0xb1d, asks
+  for a settings save, and shows the letter c on the Firmware page. After a
+  power cycle the page shows d if the two bytes came back from the flash. If
+  it shows c, the mode needs another place or no persistence at all.
 
 ## Build
 
