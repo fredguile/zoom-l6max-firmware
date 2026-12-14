@@ -8,44 +8,41 @@ project's notes on the same stock code. Their addresses are L6 addresses.
 The flash dump is in hand, and the bootloader in it has been read.
 `docs/flash-dump.md` says what the dump holds and `docs/bootloader.md` says
 what the bootloader does. The code shows that the bootloader reads the keys
-itself, that it starts MAIN only from its own decision, and that it re-flashes
-the system region from a valid file on the card before it starts MAIN.
+itself and that it starts MAIN only from its own decision.
 
-Three things are left.
+On 14 December 2026 the user settled how an update starts. With a valid
+`L6max.BIN` on the card and no key held, the mixer started on the firmware it
+already had. With PLAY/STOP held, it flashed the file. Recovery is therefore a
+valid file on the card and PLAY/STOP held at power-on, and a file left on the
+card does not re-flash the mixer by itself.
 
-- Confirm on the mixer that a valid file on the card updates without holding
-  PLAY/STOP. Put a different valid image on the card, for example the label
-  image while the mixer runs stock, and power on without touching a key. If
-  the mixer comes up on the card's image, the file drives the update and the
-  key is not needed.
-- Find what PLAY/STOP does in the L6max bootloader. The bootloader reads the
-  key and sends itself a message, and in the boot state that message changes
-  nothing. The user updated by holding the key with a file on the card, which
-  the file-driven path explains on its own.
+Two things are left.
+
+- Find the code that gates the update on PLAY/STOP. The bootloader's decision
+  function has no key check in the part that was read, and the first stage
+  reads pins as well.
 - Read what the update state shows after a failed write or verify. The
   bootloader stays in its own loop there and waits for PLAY/STOP to be
   released.
 
-If the file drives the update, a file left on the card is flashed again at
-every power-on. After an update, take the file off the card unless that is
-what you want.
-
 A deliberately broken image stays out of the plan. The user decided that on
-13 December 2026, and the bootloader's code answers the recovery questions
-without it.
+13 December 2026, and the mixer has restored a working system twice without
+it.
 
 ## Addresses
 
-The address map places three of the twelve patch sites for the stereo AUX
-send. The others are found by reading the L6max code.
+`tools/firmware/l6max_stereo_aux_sites.json` holds the L6max address for each
+of the 40 sites, with how it was found. `docs/porting.md` has the map and the
+differences from the L6.
 
-- `sa_balance`, `sa_reset1`, `sa_reset2` and `startup_init` in MAIN.
-- The five calls in the Main task's receive path.
-- The fifteen stock functions the feature calls, apart from `LOCK`.
-- The six stock variables. Four of them are candidates, and each has to be
-  checked where it is used.
-- The limiter loop at 0x2022bfce in the audio code. The L6max has one
-  detector loop where the L6 has two.
+Four things are left.
+
+- The two reset sites. The L6max has no reset veneer of the L6's shape. Its
+  two reset paths end with a bulk recompute that stores the gains directly, so
+  the port needs a hook that re-issues the gains through the filter.
+- The panel key indices of AUX 1, AUX 2, EFX and PAN on the L6max.
+- Which of the L6max's ten view LEDs are AUX 1 and AUX 2.
+- Two spare bytes in the L6max's global settings block for the mode.
 
 ## Build
 

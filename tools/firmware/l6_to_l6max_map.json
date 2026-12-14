@@ -180,6 +180,7 @@
    "l6": "0x20227c72",
    "use": "the AUX 1 output limiter's detector loop",
    "detector_pattern_hits": [
+    "0x2022bd4a",
     "0x2022bfce"
    ],
    "l6max": null,
@@ -191,6 +192,7 @@
    "l6": "0x20227ef6",
    "use": "the AUX 2 output limiter's detector loop",
    "detector_pattern_hits": [
+    "0x2022bd4a",
     "0x2022bfce"
    ],
    "l6max": null,

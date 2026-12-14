@@ -178,11 +178,13 @@ def detector_hits(new_audio, original):
     The loop is three instructions: load the sample, call the absolute-value
     helper, compare with the envelope. Only the call's target moves between
     the two builds, so its four bytes are checked as a call and not compared.
+    A Thumb-2 call is two halfwords, 0xf000-0xf7ff then 0xd000-0xffff, and the
+    bytes are little-endian, so the two high bytes are at offsets 5 and 7.
     """
     hits = []
     for i in range(len(new_audio) - 12):
         if (new_audio[i:i + 4] == original[:4] and new_audio[i + 8:i + 12] == original[8:12]
-                and new_audio[i + 5] & 0xf8 == 0xf0 and new_audio[i + 6] & 0xd0 == 0xd0):
+                and new_audio[i + 5] & 0xf8 == 0xf0 and new_audio[i + 7] & 0xd0 == 0xd0):
             hits.append(i)
     return hits
 

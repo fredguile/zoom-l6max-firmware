@@ -17,7 +17,7 @@ to the card. The stock firmware went back with PLAY/STOP held at power-on.
 - `docs/bootloader.md` says what the bootloader does at power-on and how it
   updates from the card.
 - `docs/porting.md` says what is carried over from the L6, in which order, and
-  what the first address map places.
+  where each address of the stereo AUX send sits on the L6max.
 - `TODO.md` lists what is left to do.
 - `docs/research/` holds the L6 project's research notes. They describe the
   stock code, which is the same codebase on both mixers.
@@ -26,6 +26,8 @@ to the card. The stock firmware went back with PLAY/STOP held at power-on.
   dump.
 - `tools/firmware/map_l6_to_l6max.py` lines the L6 and L6max images up and
   writes `tools/firmware/l6_to_l6max_map.json`.
+- `tools/firmware/l6max_stereo_aux_sites.json` holds the L6max address for
+  each site the stereo AUX send, its switch and the linked limiters use.
 - `tools/firmware/build_roundtrip.py` makes the first test image.
 - `tools/firmware/build_label.py` makes the first image with added code, from
   `src/l6max/label.S`.
@@ -76,7 +78,8 @@ with usbipd and running `lsusb -v` shows it too.
 To put the stock firmware back, copy Zoom's `L6max.bin` to the card as
 `L6max.BIN` and update again. Powering on while pressing PLAY/STOP starts the
 update. That has been tried on the L6max, and the mixer flashed the file that
-was on the card.
+was on the card. Without the key held the mixer does not update, so a file
+left on the card does not re-flash it at every power-on.
 
 ## Version label image
 

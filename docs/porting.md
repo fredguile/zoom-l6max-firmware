@@ -42,14 +42,16 @@ Their addresses are L6 addresses.
    the card on 13 December 2026. `docs/flash-dump.md` says what the dump
    holds, and `docs/bootloader.md` says what the bootloader does with it. The
    bootloader reads the keys itself, and it re-flashes the system region from
-   a valid file on the card before it starts MAIN. Holding PLAY/STOP at
-   power-on has been tried on the L6max, and the mixer flashed the file that
-   was on the card. A deliberately broken image is not part of the plan. The
-   code shows that a broken system image is put right by a valid file on the
-   card, and that is cheaper to confirm with a valid image than with a broken
-   one.
-3. **Addresses.** `tools/firmware/map_l6_to_l6max.py` gives the first pass.
-   The sites it does not place are found by reading the L6max code.
+   a valid file on the card when PLAY/STOP is held at power-on. That is what
+   the mixer did on 13 and 14 December 2026. With the file on the card and no
+   key held, the mixer started on the firmware it already had. A deliberately
+   broken image is not part of the plan, because a broken system image is put
+   right by a valid file on the card and the key held, which the mixer has
+   now done twice.
+3. **Addresses.** `tools/firmware/l6max_stereo_aux_sites.json` holds the
+   L6max address for every site the feature uses, with how it was found. Two
+   reset sites have no L6max counterpart, and the panel key and LED indices
+   are still to be read.
 4. **Build.** One script assembles the image: the patched sites in MAIN, the
    two call sites in the audio code, the added code in the freed source span,
    two more loader records, and the checksum. Everything else stays stock.
@@ -58,26 +60,80 @@ Their addresses are L6 addresses.
 6. **Checks.** The emulator runs the L6max image with the added code. The
    browser patcher gets a recipe for `L6max.BIN`.
 
-## First-pass address map
+## Address map
 
-The map lines up 125,644 of the L6's 268,694 instructions (46.8%) and 8,850 of
-its 55,012 audio bytes (16.1%). For the 40 addresses the stereo AUX feature
-uses, this is what it places.
+`tools/firmware/l6max_stereo_aux_sites.json` holds the L6max address for each
+of the 40 sites the stereo AUX send, its switch and the linked limiters use,
+with the L6 address it replaces and how it was found. The alignment tool,
+`tools/firmware/map_l6_to_l6max.py`, lines up 125,644 of the L6's 268,694
+instructions (46.8%) and 8,850 of its 55,012 audio bytes (16.1%), and places
+four of the sites on its own. The rest were placed by reading the L6max code
+on 14 December 2026.
 
 | Kind | Placed | Not placed |
 |---|---|---|
-| Patch sites in MAIN (12) | `sa_ramp` 0x80014000, `sa_mono_pan` 0x80004380, `startup_idle` 0x8008ecb8 | `sa_balance`, `sa_reset1`, `sa_reset2`, `startup_init`, the five receive calls |
-| Stock functions (16) | `LOCK` 0x80091048 | the other 15 |
-| Stock variables (10) | candidates: `CONFIG` 0x8045ff84, `CURRENT_TCB` 0x808a3af0, `AUX_GAINS` 0x2000e400, `PAN_FACTORS` 0x20016ad0 | the other 6 |
-| Audio sites (2) | none by bytes | the limiter detector loop occurs once in the L6max audio code, at 0x2022bfce |
+| Patch sites in MAIN (12) | `sa_ramp` 0x80014000, `sa_mono_pan` 0x80004380, `sa_balance` 0x800040d8, `startup_init` 0x8007eeee, `startup_idle` 0x8008ecb8, `receive_1` 0x8003633e | `sa_reset1`, `sa_reset2`, `receive_2` to `receive_5` |
+| Stock functions (16) | `RECEIVE` 0x80027b30, `POST` 0x80028088, `SAVE` 0x8000c168, `UPDATE` 0x8005fec0, `MONO_PAN` 0x80012058, `BALANCE` 0x80011080, `RECOMPUTE` 0x80010bf0, `KEY` 0x80045490, `SELECT_LED` 0x8000c450, `LOCK` 0x80091048, `UNLOCK` 0x80090ad0, `ALLOC` 0x80085478, `CREATE` 0x80091360, `DELAY` 0x8008e770 | `RESET1`, `RESET2` |
+| Stock variables (10) | `TICKS` 0x8020ab4c, `REC_STATE` 0x8020a9ec, `RECORDER_BUSY` 0x8020a9f0, `CONFIG` 0x8045ff84, `VIEW` 0x80462d2c, `LED_LOCK` 0x8020a81c, `LED_BASE` 0x805db2e8, `CURRENT_TCB` 0x808a3af0, `AUX_GAINS` 0x2000e400, `PAN_FACTORS` 0x20016ad0 | none |
+| Audio sites (2) | `limiter_aux1` 0x2022bd4a, `limiter_aux2` 0x2022bfce | none |
 
-The three placed patch sites have the same instruction bytes as on the L6,
-except `sa_mono_pan`, whose second instruction carries a different constant.
-The variable candidates come from the constants that lined-up code loads, so
-each one has to be checked where it is used. The L6 has one detector loop per
-AUX jack. The L6max audio code has one loop with the same first and third
-instructions, so its limiters have to be read before the linked limiters can
-be ported.
+### Main has one receive call
+
+The L6's Main loop has five event receive calls, one in each of five loop
+states, and the switch is toggled at each of them. The L6max's Main loop has
+one receive call, at 0x8003633e in the loop at 0x80036070, and it sends the
+event to one of three handlers by category. One hook covers all five L6 sites.
+An event whose category the stock code does not handle is ignored, as on the
+L6, so the switch can post an event of its own.
+
+### The reset path differs
+
+The L6 patches two Editor reset veneers. They store the gain rows directly, so
+they go past the stereo filter. The L6max has no veneer of that shape. Its two
+reset paths are the reset of all channels at 0x8002fa10 and the reset of one
+channel pair at 0x80004430, and both end with a call to the bulk recompute
+with argument 0, which stores the gains directly. The port needs a hook that
+re-issues the gains through the filter after a reset. Where it goes is a
+choice for the build step, and the two candidates are the recompute calls at
+0x8002fbd8 and 0x80004abe.
+
+### The panel keys and LEDs differ
+
+`KEY` on the L6max takes indices 0 to 0x1e, where the L6 takes 0 to 0x22. The
+indices of AUX 1, AUX 2, EFX and PAN have to be read from the L6max before the
+hold can be built. `SELECT_LED` on the L6max takes the LED index itself, where
+the L6 adds 0xc, and the L6max has ten view LEDs, 0 to 9, where the L6 has
+nine. Which of the ten are AUX 1 and AUX 2 has to be read from the L6max too.
+
+### The mixer block is larger
+
+The L6max has twelve input lanes where the L6 has ten, and its rows are 0x30
+bytes apart where the L6's are 0x28. Lanes 0 to 3 are mono and the stereo
+pairs start at lane 4, where the L6 has mono lanes 0 and 1 and pairs from lane
+2. The stereo filter's own constants follow from that. B is 0x2000e400 and C
+is 0x20016ad0 on the L6max.
+
+| What | L6 | L6max |
+|---|---|---|
+| AUX 1 gain row | B+0x5e84 | B+0x7604, which is 0x20015a04 |
+| AUX 2 gain row | B+0x5eac | B+0x7634, which is 0x20015a34 |
+| AUX 1 ramp state, lane j | B+0x5fc4+12j | B+0x78a4+16j |
+| AUX 2 ramp state, lane j | B+0x603c+12j | B+0x7964+16j |
+| Pan factors, lane j | C+0xc0+8j | C+0x110+8j |
+
+The global settings block starts at CONFIG+0x25c, where the L6 has
+CONFIG+0x308. The two spare bytes that hold the mode have not been chosen yet.
+
+### The limiters
+
+The L6max audio code has two AUX detector loops, at 0x2022bd4a and
+0x2022bfce, each over 64 samples, and the AUX 2 block follows the AUX 1 block
+by 0x100 bytes. That is the shape the linked limiters were written for. The
+L6max also has three loops that already read the louder of two sides.
+
+The alignment tool's pattern search reported one L6max loop instead of two
+because it checked the wrong byte of the call. That is fixed, and
+`tools/firmware/l6_to_l6max_map.json` now lists both.
 
 ## Bring-up functions
 

@@ -51,6 +51,11 @@ boot decision. The decision runs these steps.
 In the update state the bootloader stays in its own loop. It waits for
 PLAY/STOP to be released and does not start MAIN.
 
+The mixer takes these steps only when PLAY/STOP is held. On 14 December 2026
+it had a valid `L6max.BIN` on the card and was powered on without a key held.
+It started on the firmware it already had. With the key held it flashed the
+file. The code that gates the update on the key has not been found.
+
 ## The keys
 
 The bootloader reads the keys itself, through GPIO pins. The key word is at
@@ -76,7 +81,9 @@ message. In the boot state that message reaches a decision call that returns
 without doing anything.
 
 I could not find a path in the bootloader where PLAY/STOP starts the update.
-The update path I read is driven by the file on the card.
+The decision function I read has no key check in it. The first stage has a
+function at 0x20212110 that maps GPIO addresses to port numbers, so it reads
+pins as well, and the gate may be there.
 
 ## The update from the card
 
@@ -139,18 +146,13 @@ so an update that was cut off leaves the marker bad.
   6. With a good marker the bootloader starts MAIN as it is. With a bad
   marker, which is what an interrupted update leaves, it goes to its update
   state and stays there until the power is cycled.
-- **A valid file on the card puts the system right.** At power-on the
+- **A valid file on the card and PLAY/STOP held puts the system right.** The
   bootloader erases the system region, writes the file and verifies it,
-  whatever MAIN was before. No key press is part of that path in the code I
-  read.
+  whatever MAIN was before. The mixer did this on 13 and 14 December 2026.
 
 ## What was not established
 
-- The role of PLAY/STOP on the L6max. The bootloader reads the key, and on
-  13 December 2026 the user updated by holding it with a file on the card. I
-  could not find the code that makes the key start the update.
-- Whether the file-driven update runs on every power-on with a file on the
-  card. The code I read runs it whenever the card mounts, the file opens, its
-  flags are not 0 and its mask has this unit's bit.
+- The code that gates the update on PLAY/STOP. The mixer needs the key held,
+  and the bootloader's decision function has no key check in the part I read.
 - What the update state shows after an error, beyond waiting for PLAY/STOP to
   be released. The strings "FW UPDT" and "FW UPDT ERR" are in the image.
