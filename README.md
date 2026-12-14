@@ -1,14 +1,17 @@
 # Custom firmware for the Zoom LiveTrak L6max
 
 An L6max-only fork of [thade/zoom-l6-firmware](https://github.com/thade/zoom-l6-firmware),
-which makes custom firmware for the Zoom LiveTrak L6. This fork carries three
-of its features: a stereo AUX send with a mono/stereo switch, linked AUX
-limiters, and a browser patcher.
+which makes custom firmware for the Zoom LiveTrak L6. This fork carries two
+of its features: a stereo AUX send with a mono/stereo switch, and linked AUX
+limiters. The browser patcher is still the L6's and has no recipe for the
+L6max image.
 
-Three test images exist, and all three have been installed on a mixer. The
-first changed one letter of the USB product name, and the second made the
-Firmware page show the version as "1.10c". The third writes the mixer's flash
-to the card. The stock firmware went back with PLAY/STOP held at power-on.
+Four test images exist, and all four have been installed on a mixer. The
+first changed one letter of the USB product name, the second made the
+Firmware page show the version as "1.10c", the third writes the mixer's
+flash to the card, and the fourth asks whether two bytes of the saved
+settings survive a power cycle. The stock firmware went back with PLAY/STOP
+held at power-on.
 
 The release image is on the mixer and it works. The next section says what
 it does and what is still rough.
