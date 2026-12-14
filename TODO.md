@@ -38,16 +38,11 @@ L6max does not have are covered by its one receive call. The two reset
 functions have no L6max counterpart, because the L6max resets through its own
 two paths and the hooks go on the recompute calls at their ends.
 
-One thing is left.
-
-- The two bytes that hold the mode. The L6max's saved settings block has no
-  gap like the L6's. Its last 257 bytes have no settings accessor and are zero
-  in the flash dump, and nothing else is known about them. The probe image
-  settles it on the mixer. `tools/firmware/build_probe.py` makes an image
-  that writes a5 5a to the two bytes at CONFIG+0xb1c and CONFIG+0xb1d, asks
-  for a settings save, and shows the letter c on the Firmware page. After a
-  power cycle the page shows d if the two bytes came back from the flash. If
-  it shows c, the mode needs another place or no persistence at all.
+Nothing is left. The probe image ran on the mixer on 14 December 2026 and
+showed that two bytes written at CONFIG+0xb1c do not come back after a power
+cycle. The mode is not persisted. It is a variable in the added code's globals,
+which the loader's record zeroes at start-up, so the mixer starts mono at every
+power-on and the switch turns stereo on until the power goes off.
 
 ## Build
 

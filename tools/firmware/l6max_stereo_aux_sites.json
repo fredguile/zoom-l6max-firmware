@@ -60,6 +60,6 @@
   {"name": "VIEW_AUX2", "l6max": "5", "how": "the view AUX 2 selects"},
   {"name": "VIEW_EFX", "l6max": "6", "how": "the view EFX selects"},
   {"name": "VIEW_PAN", "l6max": "8", "how": "the view PAN selects; the L6max has SUBMIX at 7, where the L6 has PAN"},
-  {"name": "MODE_BYTES", "l6max": null, "how": "not placed. The saved block is CONFIG+0x25c, 0x9bc bytes, and its first bytes are all in use. The last 257 bytes, CONFIG+0xb17 to CONFIG+0xc17, have no settings accessor and are zero in the dump, and a device check is needed before the mode is stored there"}
+  {"name": "MODE_BYTES", "how": "not needed. The probe image showed on 14 December 2026 that two bytes at CONFIG+0xb1c do not come back after a power cycle, so the mode is a variable in the added code's globals and the mixer starts mono"}
  ]
 }
