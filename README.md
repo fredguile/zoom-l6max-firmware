@@ -10,7 +10,37 @@ first changed one letter of the USB product name, and the second made the
 Firmware page show the version as "1.10c". The third writes the mixer's flash
 to the card. The stock firmware went back with PLAY/STOP held at power-on.
 
-The release image is built and has not been on the mixer.
+The release image is on the mixer and it works. The next section says what
+it does and what is still rough.
+
+## Current state
+
+The release image is on the mixer and it works. Holding AUX 1 for 1.5
+seconds turns the stereo AUX pair on, and holding it again turns it off.
+AUX 1 carries left and AUX 2 right, each channel's AUX 1 send sets how loud
+it is in the pair, its pan places it, and the two AUX limiters share one gain
+so the image does not move when one side limits. Both AUX lights stay lit
+while the pair is on. The user confirmed the switch on 14 December 2026.
+
+The mixer starts mono at every power-on. The mode is a word in the added
+code's globals, and the loader zeroes them at start-up.
+
+Two things are rough.
+
+- The stereo send starts at the mono AUX 1 send, so with the AUX 1 send at
+  0.25 the stereo send reads 0.25 as well. Setting the send values to zero
+  on a mode change does not fix that on its own. The knob keeps its own
+  position for the send of a track, so a send that was set to zero behind
+  the knob's back jumps back on the first turn. Resetting that knob state
+  would mean touching the state of every track, and the side effects of that
+  have not been measured.
+- There is no message on the screen when the mode changes. The screen shows
+  the send as it always does.
+
+The browser patcher is still the L6 page and has no recipe for the L6max
+image. The committed emulator checks cover the loader, the patch sites, the
+Firmware page and the hold. The checks for the stereo filter, the lights
+and the limiters are not written yet.
 
 ## What is here
 
@@ -44,6 +74,8 @@ The release image is built and has not been on the mixer.
   `src/l6max/hooks.S`, `src/l6max/stereo_aux.c` and `src/l6max/panel.c`.
 - `tests/emulation/verify_l6max.py` checks that image's loader, patch sites
   and Firmware page in an emulator.
+- `tests/emulation/verify_hold.py` checks the AUX 1 hold against the stock key
+  code, and the lights of the diagnostic image.
 - `patcher/` is still the L6 page and its recipes.
 
 ## Setup

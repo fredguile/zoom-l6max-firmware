@@ -115,6 +115,14 @@ and the ten view keys are 0x15 to 0x1e. Main's key handler at 0x80036a40 names
 each of them and draws the view it selects, which gives the mapping the switch
 needs.
 
+The panel MCU reads the keys from a matrix of five pins and eight columns, and
+one key outside the matrix. It sends a message for each change: 0x90 when the
+key line goes high and 0x91 when it goes low. The dispatcher at 0x8004c490
+turns those into the two kinds the panel handler at 0x8004c578 takes, and the
+handler posts the event to Main. The table at 0x800c4a0c marks four keys as
+inverted, the group 2 keys 0 to 3, which are the ids 13 to 16, and the stock
+code watches their state.
+
 The key state word is not a usable held state on the mixer. The panel handler
 at 0x8004c578 writes it on every key message, and the state dump handler at
 0x8004c248 rewrites it from the panel's dump. On the mixer the word reads 1
@@ -159,7 +167,15 @@ reliable to hold.
 
 `SELECT_LED`, at 0x8000c450, takes the LED index and 1 for on. The index is the
 view number, so AUX 1 is 4 and AUX 2 is 5, the same numbers the L6 uses for
-them. EFX is 6 and PAN is 8, because the L6max has SUBMIX at 7.
+them. EFX is 6 and PAN is 8, because the L6max has SUBMIX at 7. The light of
+the view 0 is the HIGH button's light, so the view numbers are the L6max's
+own.
+
+The key handler does not act on every event. It returns early when the
+interface state pointer is 0x8020029c or 0x80200280. The ids below 17 always
+reach the dispatch. The id 25 reaches it when the mode from 0x8000b528 is
+not 7 and the bit 1 of the byte at 0x80200408 is set, which is the case on
+the home screen.
 
 The mixer confirmed the panel behaviour on 14 December 2026, on the stock
 firmware. Pressing AUX 1 lit exactly the AUX 1 LED, and pressing AUX 2 lit

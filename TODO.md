@@ -69,17 +69,19 @@ Written. Four images ran on the mixer on 14 December 2026 and none of them
 turned the pair on from a hold. The first diagnostic image showed that the
 key hook runs and that no AUX 1 event carries the id 13. The second one read
 the id out of the event: the mixer sends the id 25 for the AUX 1 button. The
-fifth image uses that id and has not been on the mixer.
+fifth image uses that id, and the user confirmed on the mixer that it turns
+the pair on and off.
 
 - The stereo AUX send. Holding AUX 1 for 1.5 s turns the pair on, and
   holding it again turns it off.
 - The stereo send is a third value, set only while the pair is on. The mono
   AUX 1 and AUX 2 sends are untouched and come back. The stereo send starts
-  at the mono AUX 1 send the first time, so it reads as the mono send. The
-  knob keeps its own position for the send of a track, so setting the send
-  values to zero alone would leave the knob where it was and the send would
-  jump back on the first turn. Resetting the knob state would mean touching
-  every track, and the side effects of that have not been measured.
+  at the mono AUX 1 send the first time, so it reads as the mono send.
+- Not known: where the knob keeps its own position for the send of a track,
+  and how that would be reset. Setting the send values to zero alone leaves
+  the knob where it was, and the send jumps back on the first turn. Resetting
+  the knob state would mean touching every track, and the side effects of
+  that have not been measured.
 - In stereo, both AUX lights stay lit in every view and do not blink, and the
   AUX 2 view shows the stereo send. The view drawing function at 0x80053c30
   is hooked for that.
