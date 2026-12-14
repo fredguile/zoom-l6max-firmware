@@ -1,5 +1,17 @@
 # Custom firmware for the Zoom LiveTrak L6max
 
+## Disclaimer
+
+This firmware is not supported by Zoom. Zoom neither provides nor endorses
+it.
+
+The images here change the firmware that runs on the mixer, and a mistake in
+one of them can leave a unit that does not start. Neither the author of this
+repository nor any company or person behind it can be held responsible for
+damage to a mixer caused by installing one of these images.
+
+Installing one of these images is at your own risk.
+
 An L6max-only fork of [thade/zoom-l6-firmware](https://github.com/thade/zoom-l6-firmware),
 which makes custom firmware for the Zoom LiveTrak L6. This fork carries two
 of its features: a stereo AUX send with a mono/stereo switch, and linked AUX
@@ -279,5 +291,4 @@ appended, for example "1.10c".
 
 MIT for this repository's code and documentation, see `LICENSE`. Zoom's
 firmware is not included. Zoom's licence forbids altering or reverse-engineering
-its firmware without permission, so installing a modified image is your
-decision and your responsibility.
+its firmware without permission. See the disclaimer at the top of this file.
